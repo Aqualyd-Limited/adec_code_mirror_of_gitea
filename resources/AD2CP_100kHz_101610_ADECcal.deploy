@@ -1,0 +1,35 @@
+#$DeployFileVersion,4,a60ad2b7b913f58847615f78382f0fea
+#$SWSource,"Deployment-v4.7.2.0"
+#$InstrumentId,{"InstrumentType":"Signature100","HeadFrequency":100,"IsDeepWater":false,"IsLADCP":false,"FWVersion":"2216.6"}
+#$DeploymentName,"ADECcal"
+#$Comment,"Settings for use in ADEC."
+#$ApplicationConfig,[{"Enabled":true,"Application":"BurstEchoSounder, ExtBurstEchoSounder","Mounting":"SubsurfaceBuoy","Orienta$C
+#$tion":"DownLooking","Geography":"ArcticRegion","SoundVelocity":"Fixed","SoundVelocityValue":1500.0,"Salinity":35.0,"StrongWav$C
+#$es":false,"ProfileRange":20.0,"InstrumentDepth":400.0,"TidalRange":1.0,"BurstHR":false,"BurstHR5":false,"WaveProcessing":fals$C
+#$e},{"Enabled":false,"Application":"None","Mounting":"SubsurfaceBuoy","Orientation":"DownLooking","Geography":"ArcticRegion","$C
+#$SoundVelocity":"Fixed","SoundVelocityValue":1500.0,"Salinity":35.0,"StrongWaves":false,"ProfileRange":20.0,"InstrumentDepth":$C
+#$400.0,"TidalRange":1.0,"BurstHR":false,"BurstHR5":false,"WaveProcessing":false}]
+#$AlternatingRatio,[3,1]
+#$DeploymentConfigExtensions,[{"AvgDesiredRange":20.0,"BurstDesiredRange":20.0,"BurstHrDesiredRange":20.0,"EchoSounderDesiredRa$C
+#$nge":20.0,"AvgEndProfile":22.0,"BurstEndProfile":22.0,"BurstHrEndProfile":22.0,"EchoSounderEndProfile":22.6,"AIStep":1,"Range$C
+#$Step":0.1,"BurstMeasurementContinuous":false,"AvgMeasurementLoad":100.0,"MinAvgMeasurementLoad":0.0,"MaxAvgMeasurementLoad":1$C
+#$00.0,"AvgAutoMeasurementLoad":true,"AvgMeasurementLoadTick":1.0,"BurstMeasurementLoad":100.0,"BurstAutoMeasurementLoad":true,$C
+#$"BurstMeasurementLoadTick":100.0,"PulseDistanceAutoOption":3,"PulseDistance":3,"DistanceToBottom":2.0,"DistanceToSurface":2.0$C
+#$,"DesiredVelocityRange":0.25,"ValidBurstIntervals":[3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],"MeasurementIntervalAlter$C
+#$nate":0},{"AvgDesiredRange":20.0,"BurstDesiredRange":20.0,"BurstHrDesiredRange":20.0,"EchoSounderDesiredRange":20.0,"AvgEndPr$C
+#$ofile":22.0,"BurstEndProfile":22.0,"BurstHrEndProfile":22.0,"EchoSounderEndProfile":22.0,"AIStep":1,"RangeStep":0.1,"BurstMea$C
+#$surementContinuous":false,"AvgMeasurementLoad":100.0,"MinAvgMeasurementLoad":0.0,"MaxAvgMeasurementLoad":100.0,"AvgAutoMeasur$C
+#$ementLoad":true,"AvgMeasurementLoadTick":1.0,"BurstMeasurementLoad":100.0,"BurstAutoMeasurementLoad":true,"BurstMeasurementLo$C
+#$adTick":1.0,"PulseDistanceAutoOption":3,"PulseDistance":3,"DistanceToBottom":2.0,"DistanceToSurface":2.0,"DesiredVelocityRang$C
+#$e":0.25,"ValidBurstIntervals":[],"MeasurementIntervalAlternate":0}]
+#$BatteryItem,null
+#$BatteryCombo,{"InternalBattery":{"Name":"Alkaline 540 Wh","Volume":540.0,"Voltage":18.0},"ExternalBattery":{"Name":"None 0 Wh$C
+#$","Volume":0.0,"Voltage":0.0},"Volume":540.0,"Voltage":18.0}
+#$RecorderItem,{"Name":"16 GB","Capacity":16000000000}
+#$AhrsInstalled,false
+#$DeploymentDays,1
+SETDEFAULT,ALL
+SETPLAN,MIAVG=1800,AVG=0,DIAVG=0,VD=0,MV=10,SA=35,BURST=1,MIBURST=3,DIBURST=0,SV=1500,FN="ADECcal.ad2cp",SO=1,FREQ=100,NSTT=0
+SETBURST,NC=4,NB=1,CS=5,BD=2,CY="BEAM",PL=-6,SR=1,NS=1,VR=2.5,DF=3,NPING=1,CH=5,VR5=2.5,ALTI=0,BT=0,DISV=1,ECHO=1,RAWALTI=1,ALTISTART=0,ALTIEND=0,HR=0,HR5=0
+SETECHO,NC=54,BINSIZE=0.375,BD=2,DF=3,FREQ1=90,NBINF1=1,XMIT1=1,PL1=0,PULSECOMP1=0,CH1=0,RAW1=1,FREQ2=70,NBINF2=1,XMIT2=1,PL2=0,PULSECOMP2=0,CH2=0,RAW2=1,FREQ3=120,NBINF3=1,XMIT3=1,PL3=0,PULSECOMP3=0,CH3=0,RAW3=1
+SAVE,ALL
