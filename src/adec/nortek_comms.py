@@ -1,0 +1,172 @@
+"""Communicate with a Nortek Signature100."""
+
+import socket
+from time import sleep
+from collections import namedtuple
+import struct
+import logging
+from datetime import datetime, timezone
+
+
+class nortekComms:
+    """Communicate with a Nortek Signature100."""
+
+    state_t = namedtuple('state',
+                         ['mode', 'deptime', 'meastime', 'currtime', 'wakeup', 'intproc'],
+                         defaults=['', '', '', '', '', ''])
+
+    header_t = namedtuple('header', ['header_size', 'data_series_id', 'family_id',
+                                     'data_size', 'data_checksum', 'header_checksum'])
+
+    common_t = namedtuple('common', ['version', 'offset_of_data', 'config_bit_mask',
+                                     'serial_number',
+                                     'year', 'month', 'day', 'hour', 'minute',
+                                     'second', 'microseconds',
+                                     'speed_of_sound', 'temperature', 'pressure',
+                                     'heading', 'pitch', 'roll',
+                                     'number_of_cells', 'cell_size',
+                                     'nom_corr', 'temp_press_sensor',
+                                     'batt_voltage',
+                                     'mag_x', 'max_y', 'mag_z',
+                                     'acc_x', 'acc_y', 'acc_z',
+                                     'frequency',
+                                     'data_set_desc', 'transmitted_energy',
+                                     'vel_scaling', 'power_level', 'mag_temp',
+                                     'rtc_temp', 'error_status', 'extended_status',
+                                     'status', 'ensemble_counter'])
+
+    def __init__(self, addr, port):
+        self.addr = addr
+        self.port = port
+        self.connect()
+
+    def connect(self):
+        """Connect (or reconnect) to the socket."""
+        self.socket = socket.create_connection((self.addr, self.port), timeout=3)
+        self.socket.settimeout(3)
+
+        sleep(0.2)
+        self.recv()  # asks for username
+        self.send('nortek')
+
+        sleep(0.2)
+        self.recv()  # asks for password
+        self.send('')
+
+        sleep(0.2)
+        r = self.recv()  # tells us the Nortek serial number
+        self.serial = r[1].partition('Nortek ')[2].partition(' Command Interface')[0]
+
+    def __repr__(self):
+        """Provide string representation."""
+        s = f'Serial number: {self.serial}\n' +\
+            f'{self.socket}'
+        return s
+
+    def setdatetime(self):
+        """Set Nortek time to same as computer."""
+        self.send(f'SETCLOCKSTR,TIME="{datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")}"')
+        self.recv()
+
+    def interrupt(self):
+        """Wake up the processor."""
+        self.send('K1W%!Q')
+        sleep(3)
+        self.recv()
+
+    def getstate(self):
+        """Get state of machine."""
+        self.send('GETSTATE')
+        sleep(2)
+        r = self.recv()
+        if len(r) > 0:
+            return nortekComms.state_t._make(r.split(','))._asdict()
+
+    def recv(self):
+        """Receive data from the Nortek (or timeout)."""
+        try:
+            r = self.socket.recv(8196)  # enough for GETALL's reply (a little over 4300 bytes)
+        except TimeoutError:
+            return ('timeout', None)
+
+        # The data can be in response to a command or it can be real data.
+        if len(r) > 0:
+            if r[0] == 0xA5:  # real data
+                return ('data',) + self.parseData(r)
+            elif r[0] <= 127:  # response from a command
+                t = r.decode('UTF-8').strip().replace('\n', '|').replace('\r', '|')
+                return ('text', t)
+            else:
+                logging.warning(f'Unknown data of id 0x{r[0]:x}')
+
+        return ('none', None)
+
+    def send(self, msg):
+        """Send a command to the Nortek."""
+        logging.info('Sending: {}'.format(msg))
+        self.socket.sendall(bytearray(msg+'\r\n', 'ASCII'))
+
+    def close(self):
+        """Close the communication channel."""
+        # self.socket.shutdown(self.socket.SHUT_RDWR) # not necessary?
+        self.socket.close()
+
+    def parseData(self, data):
+        """Extract data from the Nortek message."""
+        # parse out the header
+        i = 0
+        h1 = struct.unpack('BBB', data[1:4])
+        if h1[0] == 10:
+            h2 = struct.unpack('<HHH', data[4:10])
+            i = 10
+        else:  # is 12
+            h2 = struct.unpack('<IHH', data[4:12])
+            i = 12
+        header = self.header_t._make(h1 + h2)
+
+        # parse out the common data
+        common = data[i:i+header.data_size]
+        echoes = []
+
+        match header.data_series_id:
+            case 0xA0:  # string data
+                return header, common.decode('ASCII').splitlines()
+            case 0x23 | 0x24:
+                logging.info('Received raw echosounder data')
+            case 0x1c:  # echosounder
+                c1 = struct.unpack('<BBHI6BHHhLHhhHHxxBBH 6h 3H bb hh HHII', common[:76])
+
+                c = self.common_t._make(c1)
+                # convert to physical units
+                d = c._asdict()
+                d['year'] += 1900
+                d['month'] += 1
+                d['microseconds'] *= 100  # [microseconds]
+                d['speed_of_sound'] *= 0.1  # [m/s]
+                d['temperature'] *= 0.01  # [degC]
+                d['pressure'] *= 0.001  # [dBar]
+                d['heading'] *= 0.01  # [deg]
+                d['pitch'] *= 0.01  # [deg
+                d['roll'] *= 0.01  # [deg]
+                d['cell_size'] *= 0.001  # [m]
+                d['batt_voltage'] *= 0.1  # [
+                d['temp_press_sensor'] = d['temp_press_sensor']/5 - 4  # [degC]
+                d['acc_x'] /= 16384  # [g]
+                d['acc_y'] /= 16384  # [g]
+                d['acc_z'] /= 16384  # [g]
+                d['mag_temp'] /= 1000  # [degC]
+                d['frequency'] /= 10  # [kHz]
+                d['rtc_temp'] /= 100  # [degC]
+                c = self.common_t(**d)  # put back into a namedtuple
+
+                # And then read in the echo data
+                di = c.offset_of_data
+                echoes = struct.unpack(f'<{c.number_of_cells}h',
+                                       common[di:(di+2*c.number_of_cells)])
+                echoes = [e/100 for e in echoes]  # convert to dB
+
+                return header, c, echoes
+            case _:
+                logging.info(f'Received unsupported data_series_id = 0x{header.data_series_id:x}')
+
+        return None
