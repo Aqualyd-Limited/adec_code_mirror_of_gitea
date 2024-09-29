@@ -4,9 +4,8 @@ import sys
 import requests
 from time import sleep
 import logging
-from datetime import datetime
 import signal
-from pathlib import Path
+import csv
 
 import globals  # gets us db and file paths
 import nortek_comms
@@ -30,10 +29,14 @@ def signal_handler(sig, frame):
     sleep(0.5)
     n.recv()  # should be a 3 line response
 
+    globals.db.add_status_data('Stopped pinging')
+
     logging.info('Closing network connection to Nortek')
     n.close()
 
     globals.db.close()
+
+    # f.close()
 
     sys.exit(0)
 
@@ -42,9 +45,7 @@ def main():
     """Run the Nortek Signature100."""
     signal.signal(signal.SIGINT, signal_handler)
 
-    setupLogging(globals.logDirectory, 'nortek')
-
-    args = sys.argv[1:]
+    globals.setupLogging(globals.logDirectory, 'nortek')
 
     # These will come from the command line.
     ipaddr = '192.168.1.192'
@@ -92,6 +93,11 @@ def main():
     n.recv()
     sleep(3)  # wait for all of GETALL to be received
 
+    f = open(globals.echo_file, mode='a', newline='')
+    echodata = csv.writer(f)
+
+    globals.db.add_status_data('Started pinging')
+
     # receive data
     while True:
         r = n.recv()
@@ -105,50 +111,38 @@ def main():
                 if txt[0] == '$':  # telemetry data in NMEA form
                     logging.info('Telemetry data: {}'.format(txt))
                 else:  # most likely a response to commands
-                    logging.info('Response: {}'.format(txt))
+                    # this is logged by the recv() call
+                    # logging.info('Response: {}'.format(txt))
+                    pass
             case 'data':
                 header = r[1]
-                match header.data_series_id:
-                    case 0xA0:  # strings
-                        for line in r[2]:
-                            logging.info('Received: {}'.format(line))
-                    case 0x1C:  # echosounder record
-                        record = r[2]
-                        # echodata = r[3]
-                        logging.info('Received data for freq {}'.format(record.frequency))
-                        globals.db.add_ping_metadata(record)
-                        # write echo data to a txt file
-                    case _:
-                        logging.info('Unexpected message type '
-                                     ' received 0x{:x}'.format(header.data_series_id))
+                if header is None:
+                    logging.info('Received a None data message')
+                else:
+                    match header.data_series_id:
+                        case 0xA0:  # strings
+                            for line in r[2]:
+                                logging.info('Received: {}'.format(line))
+                        case 0x1C:  # echosounder record
+                            record = r[2]
+                            logging.info('Received data for freq {}'.format(record.frequency))
+                            globals.db.add_ping_metadata(record)
+                            # write r[3] to a txt file
+                            h = [*[globals.make_iso8601(record), record.frequency,
+                                   record.serial_number], *r[3]]
+                            echodata.writerow(h)
+                        case 0x16:  # velocty record
+                            record = r[2]
+                            logging.info('Received velocity data')
+                            globals.db.add_current_data(record)
+                            # extract currents from r[3]
+                        case _:
+                            logging.info('Unexpected message type '
+                                         ' received 0x{:x}'.format(header.data_series_id))
             case 'timeout':
                 logging.info('Timed out waiting for data from Nortek')
             case _:
                 logging.info('Unknown data received')
-
-
-def setupLogging(log_dir, label):
-    """Set up info, warning, and error message logger to a file and to the console."""
-    now = datetime.utcnow()
-    logger_filename = Path(log_dir)/Path(now.strftime('log_' + label + '-%Y%m%d-T%H%M%S.log'))
-    logger = logging.getLogger('')
-    logger.setLevel(logging.INFO)
-
-    logger.handlers.clear()
-
-    formatter = logging.Formatter('%(asctime)s %(levelname)s: %(message)s')
-
-    # A logger to a file that is changed periodically
-    rotatingFile = logging.FileHandler(logger_filename)
-    rotatingFile.setFormatter(formatter)
-    logger.addHandler(rotatingFile)
-
-    # add a second output to the logger to direct messages to the console
-    console = logging.StreamHandler()
-    console.setFormatter(formatter)
-    logger.addHandler(console)
-
-    logging.info('Log files are in ' + str(log_dir))
 
 
 if __name__ == "__main__":

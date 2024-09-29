@@ -18,22 +18,39 @@ class nortekComms:
     header_t = namedtuple('header', ['header_size', 'data_series_id', 'family_id',
                                      'data_size', 'data_checksum', 'header_checksum'])
 
-    common_t = namedtuple('common', ['version', 'offset_of_data', 'config_bit_mask',
-                                     'serial_number',
-                                     'year', 'month', 'day', 'hour', 'minute',
-                                     'second', 'microseconds',
-                                     'speed_of_sound', 'temperature', 'pressure',
-                                     'heading', 'pitch', 'roll',
-                                     'number_of_cells', 'cell_size',
-                                     'nom_corr', 'temp_press_sensor',
-                                     'batt_voltage',
-                                     'mag_x', 'max_y', 'mag_z',
-                                     'acc_x', 'acc_y', 'acc_z',
-                                     'frequency',
-                                     'data_set_desc', 'transmitted_energy',
-                                     'vel_scaling', 'power_level', 'mag_temp',
-                                     'rtc_temp', 'error_status', 'extended_status',
-                                     'status', 'ensemble_counter'])
+    echosounder_t = namedtuple('echosounder', ['version', 'offset_of_data', 'config_bit_mask',
+                                               'serial_number',
+                                               'year', 'month', 'day', 'hour', 'minute',
+                                               'second', 'microseconds',
+                                               'speed_of_sound', 'temperature', 'pressure',
+                                               'heading', 'pitch', 'roll',
+                                               'number_of_cells', 'cell_size',
+                                               'nom_corr', 'temp_press_sensor',
+                                               'batt_voltage',
+                                               'mag_x', 'max_y', 'mag_z',
+                                               'acc_x', 'acc_y', 'acc_z',
+                                               'frequency',
+                                               'data_set_desc', 'transmitted_energy',
+                                               'vel_scaling', 'power_level', 'mag_temp',
+                                               'rtc_temp', 'error_status', 'extended_status',
+                                               'status', 'ensemble_counter'])
+
+    velocity_t = namedtuple('velocity', ['version', 'offset_of_data', 'config_bit_mask',
+                                         'serial_number',
+                                         'year', 'month', 'day', 'hour', 'minute',
+                                         'second', 'microseconds',
+                                         'speed_of_sound', 'temperature', 'pressure',
+                                         'heading', 'pitch', 'roll',
+                                         'data_dims', 'cell_size',
+                                         'nom_corr', 'temp_press_sensor',
+                                         'batt_voltage',
+                                         'mag_x', 'max_y', 'mag_z',
+                                         'acc_x', 'acc_y', 'acc_z',
+                                         'ambiguity_velocity',
+                                         'data_set_desc', 'transmitted_energy',
+                                         'vel_scaling', 'power_level', 'mag_temp',
+                                         'rtc_temp', 'error_status', 'extended_status',
+                                         'status', 'ensemble_counter'])
 
     def __init__(self, addr, port):
         self.addr = addr
@@ -94,7 +111,12 @@ class nortekComms:
             if r[0] == 0xA5:  # real data
                 return ('data',) + self.parseData(r)
             elif r[0] <= 127:  # response from a command
-                t = r.decode('UTF-8').strip().replace('\n', '|').replace('\r', '|')
+                if len([b for b in r if b > 127]) == 0:
+                    t = r.decode('ASCII').strip().replace('\n', '|').replace('\r', '|')
+                    logging.info('Response: {}'.format(t))
+                else:
+                    logging.warning('Received non-ASCII data when expecting text')
+                    t = ''
                 return ('text', t)
             else:
                 logging.warning(f'Unknown data of id 0x{r[0]:x}')
@@ -130,34 +152,15 @@ class nortekComms:
 
         match header.data_series_id:
             case 0xA0:  # string data
-                return header, common.decode('ASCII').splitlines()
+                return header, common.decode('ASCII').strip().splitlines()
             case 0x23 | 0x24:
                 logging.info('Received raw echosounder data')
             case 0x1c:  # echosounder
                 c1 = struct.unpack('<BBHI6BHHhLHhhHHxxBBH 6h 3H bb hh HHII', common[:76])
 
-                c = self.common_t._make(c1)
-                # convert to physical units
-                d = c._asdict()
-                d['year'] += 1900
-                d['month'] += 1
-                d['microseconds'] *= 100  # [microseconds]
-                d['speed_of_sound'] *= 0.1  # [m/s]
-                d['temperature'] *= 0.01  # [degC]
-                d['pressure'] *= 0.001  # [dBar]
-                d['heading'] *= 0.01  # [deg]
-                d['pitch'] *= 0.01  # [deg
-                d['roll'] *= 0.01  # [deg]
-                d['cell_size'] *= 0.001  # [m]
-                d['batt_voltage'] *= 0.1  # [
-                d['temp_press_sensor'] = d['temp_press_sensor']/5 - 4  # [degC]
-                d['acc_x'] /= 16384  # [g]
-                d['acc_y'] /= 16384  # [g]
-                d['acc_z'] /= 16384  # [g]
-                d['mag_temp'] /= 1000  # [degC]
+                d = self.to_physical_units(self.echosounder_t._make(c1)._asdict())
                 d['frequency'] /= 10  # [kHz]
-                d['rtc_temp'] /= 100  # [degC]
-                c = self.common_t(**d)  # put back into a namedtuple
+                c = self.echosounder_t(**d)  # put back into a namedtuple
 
                 # And then read in the echo data
                 di = c.offset_of_data
@@ -166,7 +169,54 @@ class nortekComms:
                 echoes = [e/100 for e in echoes]  # convert to dB
 
                 return header, c, echoes
+            case 0x16:  # velocity data
+                c1 = struct.unpack('<BBHI6BHHhLHhhHHxxBBH 6h 3H bb hh HHII', common[:76])
+
+                d = self.to_physical_units(self.velocity_t._make(c1)._asdict())
+                # d['ambiguity_velocity'] /= ??  # [m/s]
+                c = self.velocity_t(**d)  # put back into a namedtuple
+
+                # And then sort out the velocities, etc.
+                cs = c.data_dims >> 10 & 0b11  # bits 10 and 11
+                number_beams = c.data_dims >> 12 & 0b1111  # bits 12 to 15
+                number_cells = c.data_dims & 1024  # bits 0 to 9
+                has_velocity = c.config_bit_mask >> 5 & 0b1
+                has_amplitude = c.config_bit_mask >> 6 & 0b1
+                has_correlation = c.config_bit_mask >> 7 & 0b1
+                has_altimeter = c.config_bit_mask >> 8 & 0b1
+                has_altimeter_raw = c.config_bit_mask >> 9 & 0b1
+                has_AST = c.config_bit_mask >> 10 & 0b1
+                has_AHRS = c.config_bit_mask >> 12 & 0b1
+                has_percent_good = c.config_bit_mask >> 13 & 0b1
+                has_std = c.config_bit_mask >> 14 & 0b1
+
+                v = [0]
+                return header, c, v
             case _:
                 logging.info(f'Received unsupported data_series_id = 0x{header.data_series_id:x}')
+                return (None,)
 
-        return None
+        return (None,)
+
+    def to_physical_units(self, d):
+        """Convert to physical units in common record."""
+        # convert to physical units
+        d['year'] += 1900
+        d['month'] += 1
+        d['microseconds'] *= 100  # [microseconds]
+        d['speed_of_sound'] *= 0.1  # [m/s]
+        d['temperature'] *= 0.01  # [degC]
+        d['pressure'] *= 0.001  # [dBar]
+        d['heading'] *= 0.01  # [deg]
+        d['pitch'] *= 0.01  # [deg
+        d['roll'] *= 0.01  # [deg]
+        d['cell_size'] *= 0.001  # [m]
+        d['batt_voltage'] *= 0.1  # [
+        d['temp_press_sensor'] = d['temp_press_sensor']/5 - 4  # [degC]
+        d['acc_x'] /= 16384  # [g]
+        d['acc_y'] /= 16384  # [g]
+        d['acc_z'] /= 16384  # [g]
+        d['mag_temp'] /= 1000  # [degC]
+        d['rtc_temp'] /= 100  # [degC]
+
+        return d
