@@ -39,11 +39,11 @@ def finish():
     logging.info('Closing network connection to Nortek')
     n.close()
 
+    logging.info('Closing echodata file')
     echodata_f.close()
 
+    logging.info('Closing database connection')
     utils.db.close()
-
-    # f.close()
 
     sys.exit(0)
 
@@ -144,7 +144,7 @@ def main():
                                 logging.info('Received: {}'.format(line))
                         case 0x1C:  # echosounder record
                             record = r[2]
-                            logging.info('Received data for freq {}'.format(record.frequency))
+                            logging.info('Received echodata for {:.0f} kHz'.format(record.frequency))
                             utils.db.add_ping_metadata(record)
                             # write r[3] to a txt file
                             h = [*[utils.make_iso8601(record), record.frequency,
