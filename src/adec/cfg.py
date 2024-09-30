@@ -1,10 +1,15 @@
 """Global variables."""
 
 from pathlib import Path
+import os
 
 # Hard coded defaults. Could move these to a config file.
-projectDir = Path(r'C:\Users\GavinMacaulay\OneDrive - Aqualyd Limited\Documents') / \
-               Path(r'Aqualyd\Projects\2023-09 AAD Calibration kit')
+if os.name == 'nt':
+    projectDir = Path(r'C:\Users\GavinMacaulay\OneDrive - Aqualyd Limited\Documents') / \
+                   Path(r'Aqualyd\Projects\2023-09 AAD Calibration kit')
+else:  # linux
+    projectDir = Path('/home/adec/ADEC-code')
+
 logDirectory = projectDir/'logs'
 dbDirectory = logDirectory
 
