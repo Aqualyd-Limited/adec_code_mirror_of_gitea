@@ -11,14 +11,18 @@ import requests
 import time
 import shlex
 from subprocess import Popen, PIPE
-if os.name == 'nt':
-    import scapy.all as scapy
 
 
 def get_nortek_ip():
     """Get the IP address of all Nortek systems on the local network."""
     if os.name == 'nt':
-        ip = scapy.get_if_addr('Ethernet')
+        # These four lines to get the IP address of the Ethernet connection
+        # will be fragile, but coping with Windows is only for development
+        # and testing, so that is ok...
+        cmd = 'netsh interface ip show config name="Ethernet"'
+        process = Popen(shlex.split(cmd), stdout=PIPE)
+        out = process.communicate()[0].decode('ASCII').splitlines()
+        ip = [o.split()[2] for o in out if 'IP Address' in o][0]
         cmd = f'arp -a -N {ip}'
     else:  # linux
         cmd = 'arp -i eth0'
