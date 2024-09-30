@@ -6,8 +6,8 @@ from time import sleep
 import logging
 import signal
 import csv
-
-import globals  # gets us db and file paths
+import cfg  # gets us db and file paths
+import utils
 import nortek_comms
 
 global n  # the Nortek communication class instance
@@ -29,12 +29,12 @@ def signal_handler(sig, frame):
     sleep(0.5)
     n.recv()  # should be a 3 line response
 
-    globals.db.add_status_data('Stopped pinging')
+    utils.db.add_status_data('Stopped pinging')
 
     logging.info('Closing network connection to Nortek')
     n.close()
 
-    globals.db.close()
+    utils.db.close()
 
     # f.close()
 
@@ -45,31 +45,41 @@ def main():
     """Run the Nortek Signature100."""
     signal.signal(signal.SIGINT, signal_handler)
 
-    globals.setupLogging(globals.logDirectory, 'nortek')
+    utils.setupLogging(cfg.logDirectory, 'nortek')
 
     # These will come from the command line.
-    ipaddr = '192.168.1.192'
-    port = 9001
+    logging.info('Searching network for Norteks')
+    devices = utils.get_nortek_ip()
+    if len(devices) == 0:
+        logging.error('No Norteks found on the local network')
+        sys.exit()
+    if len(devices) > 1:
+        logging.warning('More than one Nortek found on the local network')
+
+    ipaddr = devices[0]  # choose the first one!
+
+    # Check that the given ip address is a Nortek.
+    r = requests.get('http://' + ipaddr)
+    if 'Nortek' in str(r.content):
+        logging.info('Nortek confirmed at {}'.format(ipaddr))
+    else:
+        logging.error('Nortek not responsing at {}'.format(ipaddr))
 
     # Get the deployment plan
     try:
-        with open(globals.deploy_file, 'r') as f:
+        with open(cfg.deploy_file, 'r') as f:
             config = [line.strip() for line in f if not line[0] == '#']
     except OSError:
         logging.error('Failed to load configuration file.')
 
-    r = requests.get('http://' + ipaddr)
-    if 'Nortek' in str(r.content):
-        logging.info('Nortek found')
-    else:
-        logging.error('No Nortek found')
-
-    # Connect to Nortek
+    # Connect to the Nortek
     logging.info('Connecting to {}'.format(ipaddr))
     global n
-    n = nortek_comms.nortekComms(ipaddr, port)
+    n = nortek_comms.nortekComms(ipaddr, cfg.nortek_port)
     sleep(0.5)
+    utils.db.add_status_data(f'Connected to Nortek with serial {n.serial}')
 
+    # Start the process of configuring it and starting to ping
     # force to the command state just to be sure
     logging.info('Changing to command mode')
     n.interrupt()
@@ -93,10 +103,10 @@ def main():
     n.recv()
     sleep(3)  # wait for all of GETALL to be received
 
-    f = open(globals.echo_file, mode='a', newline='')
+    f = open(cfg.echo_file, mode='a', newline='')
     echodata = csv.writer(f)
 
-    globals.db.add_status_data('Started pinging')
+    utils.db.add_status_data('Started pinging')
 
     # receive data
     while True:
@@ -126,15 +136,15 @@ def main():
                         case 0x1C:  # echosounder record
                             record = r[2]
                             logging.info('Received data for freq {}'.format(record.frequency))
-                            globals.db.add_ping_metadata(record)
+                            utils.db.add_ping_metadata(record)
                             # write r[3] to a txt file
-                            h = [*[globals.make_iso8601(record), record.frequency,
+                            h = [*[utils.make_iso8601(record), record.frequency,
                                    record.serial_number], *r[3]]
                             echodata.writerow(h)
                         case 0x16:  # velocty record
                             record = r[2]
                             logging.info('Received velocity data')
-                            globals.db.add_current_data(record)
+                            utils.db.add_current_data(record)
                             # extract currents from r[3]
                         case _:
                             logging.info('Unexpected message type '
@@ -146,14 +156,14 @@ def main():
 
 
 if __name__ == "__main__":
-    # try:
-    main()
-    # except Exception as e:
-    #    print(e)
+    try:
+        main()
+    except Exception as e:
+        print(e)
 
     logging.info('Closing network connection to Nortek')
     n.close()
 
-    globals.db.close()
+    utils.db.close()
 
     sys.exit(0)

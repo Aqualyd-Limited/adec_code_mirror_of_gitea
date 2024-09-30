@@ -1,23 +1,46 @@
-"""Global variables."""
+"""Utility code."""
 
-import sqlite3
 from pathlib import Path
+import sqlite3
 import logging
 from datetime import datetime, timezone
+import cfg
+import os
+import socket
+import requests
+import shlex
+from subprocess import Popen, PIPE
+if os.name == 'nt':
+    import scapy.all as scapy
 
-# Hard coded defaults. Could move these to a config file.
-projectDir = Path(r'C:\Users\GavinMacaulay\OneDrive - Aqualyd Limited\Documents') / \
-               Path(r'Aqualyd\Projects\2023-09 AAD Calibration kit')
-logDirectory = projectDir/'logs'
-dbDirectory = logDirectory
 
-db_file = dbDirectory/'adec.db'
+def get_nortek_ip():
+    """Get the IP address of all Nortek systems on the local network."""
+    if os.name == 'nt':
+        ip = scapy.get_if_addr('Ethernet')
+        cmd = f'arp -a -N {ip}'
+    else:  # linux
+        cmd = 'arp -i eth0'
 
-echo_file = logDirectory/'echodata.csv'
+    devices = []
+    process = Popen(shlex.split(cmd), stdout=PIPE)
+    out = process.communicate()[0]
+    lines = out.decode('ASCII').splitlines()
+    for line in lines:
+        ll = line.split()
+        if len(ll) > 0:
+            if ll[0][0].isdigit():
+                ipaddr = ll[0]
+                logging.info('Checking IP {} for a Nortek system'.format(ipaddr))
+                try:
+                    r = requests.get(f'http://{ipaddr}/index.html', timeout=1)
+                    if 'Nortek Signature Series' in r.text:
+                        logging.info('Found Nortek at IP {}'.format(ipaddr))
+                        devices.append(ipaddr)
+                except socket.error:
+                    pass
 
-deploy_dir = projectDir/'ADEC-code'/'resources'
-# deploy_file = deploy_dir/'AD2CP_100kHz_101610_ADECcal.deploy'
-deploy_file = deploy_dir/'AD2CP_100kHz_101610_calibrate_with_currents.deploy'
+    return devices
 
 
 def make_iso8601(r):
@@ -107,4 +130,4 @@ def setupLogging(log_dir, label):
     logging.info('Log files are in ' + str(log_dir))
 
 
-db = database(db_file)
+db = database(cfg.db_file)
