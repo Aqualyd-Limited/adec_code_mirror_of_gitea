@@ -16,7 +16,11 @@ global n  # the Nortek communication class instance
 def signal_handler(sig, frame):
     """Catch signals."""
     logging.info('Caught signal to end')
+    finish()
 
+
+def finish():
+    """End nicely."""
     # end the data collection and turn off
     logging.info('Interrupting Nortek')
     n.interrupt()
@@ -70,7 +74,8 @@ def main():
         with open(cfg.deploy_file, 'r') as f:
             config = [line.strip() for line in f if not line[0] == '#']
     except OSError:
-        logging.error('Failed to load configuration file.')
+        logging.error('Failed to load configuration file: {}.'.format(cfg.deploy_file))
+        sys.exit(0)
 
     # Connect to the Nortek
     logging.info('Connecting to {}'.format(ipaddr))
