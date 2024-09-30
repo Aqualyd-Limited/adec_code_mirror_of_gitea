@@ -8,6 +8,7 @@ import cfg
 import os
 import socket
 import requests
+import time
 import shlex
 from subprocess import Popen, PIPE
 if os.name == 'nt':
@@ -116,6 +117,7 @@ def setupLogging(log_dir, label):
     logger.handlers.clear()
 
     formatter = logging.Formatter('%(asctime)s %(levelname)s: %(message)s')
+    formatter.converter = time.gmtime  # log timestamps in UTC
 
     # A logger to a file that is changed periodically
     rotatingFile = logging.FileHandler(logger_filename)
