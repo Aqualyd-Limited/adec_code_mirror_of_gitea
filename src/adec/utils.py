@@ -60,7 +60,7 @@ class database:
 
     def __init__(self, db_file):
         """Connect to the database (create if necessary)."""
-        self.db = sqlite3.connect(db_file)
+        self.db = sqlite3.connect(cfg.db_file)
 
         with self.db:
             self.db.execute('CREATE TABLE IF NOT EXISTS ping_metadata '
