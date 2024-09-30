@@ -1,0 +1,41 @@
+#$DeployFileVersion,4,ca3fb5d6a5056f597964c9d53e9ea9f4
+#$SWSource,"Deployment-v4.7.2.0"
+#$InstrumentId,{"InstrumentType":"Signature100","HeadFrequency":100,"IsDeepWater":false,"IsLADCP":false,"FWVersion":"2216.6"}
+#$DeploymentName,"calibrate"
+#$Comment,null
+#$ApplicationConfig,[{"Enabled":true,"Application":"Avg, BurstEchoSounder, ExtBurstEchoSounder","Mounting":"SubsurfaceBuoy","Or$C
+#$ientation":"DownLooking","Geography":"ArcticRegion","SoundVelocity":"Measured","SoundVelocityValue":0.0,"Salinity":35.0,"Stro$C
+#$ngWaves":false,"ProfileRange":400.0,"InstrumentDepth":400.0,"TidalRange":1.0,"BurstHR":false,"BurstHR5":false,"WaveProcessing$C
+#$":false},{"Enabled":false,"Application":"None","Mounting":"SubsurfaceBuoy","Orientation":"DownLooking","Geography":"ArcticReg$C
+#$ion","SoundVelocity":"Measured","SoundVelocityValue":0.0,"Salinity":35.0,"StrongWaves":false,"ProfileRange":400.0,"Instrument$C
+#$Depth":400.0,"TidalRange":1.0,"BurstHR":false,"BurstHR5":false,"WaveProcessing":false}]
+#$AlternatingRatio,[3,1]
+#$DeploymentConfigExtensions,[{"AvgDesiredRange":20.0,"BurstDesiredRange":400.0,"BurstHrDesiredRange":400.0,"EchoSounderDesired$C
+#$Range":20.0,"AvgEndProfile":22.0,"BurstEndProfile":440.0,"BurstHrEndProfile":440.0,"EchoSounderEndProfile":22.0,"AIStep":4,"R$C
+#$angeStep":0.1,"BurstMeasurementContinuous":false,"AvgMeasurementLoad":100.0,"MinAvgMeasurementLoad":6.66666651,"MaxAvgMeasure$C
+#$mentLoad":100.0,"AvgAutoMeasurementLoad":true,"AvgMeasurementLoadTick":1.33333337,"BurstMeasurementLoad":100.0,"BurstAutoMeas$C
+#$urementLoad":true,"BurstMeasurementLoadTick":100.0,"PulseDistanceAutoOption":3,"PulseDistance":3,"DistanceToBottom":2.0,"Dist$C
+#$anceToSurface":2.0,"DesiredVelocityRange":0.25,"ValidBurstIntervals":[4,5,6,10,12,15,20],"MeasurementIntervalAlternate":0},{"$C
+#$AvgDesiredRange":400.0,"BurstDesiredRange":400.0,"BurstHrDesiredRange":400.0,"EchoSounderDesiredRange":400.0,"AvgEndProfile":$C
+#$440.0,"BurstEndProfile":440.0,"BurstHrEndProfile":440.0,"EchoSounderEndProfile":440.0,"AIStep":1,"RangeStep":0.1,"BurstMeasur$C
+#$ementContinuous":false,"AvgMeasurementLoad":100.0,"MinAvgMeasurementLoad":0.0,"MaxAvgMeasurementLoad":100.0,"AvgAutoMeasureme$C
+#$ntLoad":true,"AvgMeasurementLoadTick":1.0,"BurstMeasurementLoad":100.0,"BurstAutoMeasurementLoad":true,"BurstMeasurementLoadT$C
+#$ick":1.0,"PulseDistanceAutoOption":3,"PulseDistance":3,"DistanceToBottom":2.0,"DistanceToSurface":2.0,"DesiredVelocityRange":$C
+#$0.25,"ValidBurstIntervals":[],"MeasurementIntervalAlternate":0}]
+#$BatteryItem,null
+#$BatteryCombo,{"InternalBattery":{"Name":"Alkaline 1080 Wh","Volume":1080.0,"Voltage":18.0},"ExternalBattery":{"Name":"None 0 $C
+#$Wh","Volume":0.0,"Voltage":0.0},"Volume":1080.0,"Voltage":18.0}
+#$RecorderItem,{"Name":"16 GB","Capacity":16000000000}
+#$AhrsInstalled,false
+#$DeploymentDays,30
+SETDEFAULT,ALL
+SETPLAN,MIAVG=300,AVG=1,DIAVG=0,VD=0,MV=10,SA=35,BURST=1,MIBURST=4,DIBURST=0,SV=0,FN="calibrate.ad2cp",SO=0,FREQ=100,NSTT=0
+SETAVG,NC=6,CS=3,BD=2,CY="ENU",PL=-6,AI=300,VR=1,DF=3,NPING=75,NB=4,CH=0,MUX=0,BW="BROAD",ALTI=0,BT=0,ICE=0,ALTISTART=0,ALTIEND=0,RAWALTI=1
+SETBURST,NC=87,NB=1,CS=5,BD=2,CY="BEAM",PL=-6,SR=1,NS=1,VR=2.5,DF=3,NPING=1,CH=5,VR5=2.5,ALTI=0,BT=0,DISV=1,ECHO=1,RAWALTI=1,ALTISTART=0,ALTIEND=0,HR=0,HR5=0
+SETECHO,NC=53,BINSIZE=0.375,BD=2,DF=3,FREQ1=90,NBINF1=1,XMIT1=1,PL1=0,PULSECOMP1=0,CH1=0,RAW1=1,FREQ2=70,NBINF2=1,XMIT2=1,PL2=0,PULSECOMP2=0,CH2=0,RAW2=1,FREQ3=120,NBINF3=1,XMIT3=1,PL3=0,PULSECOMP3=0,CH3=0,RAW3=1
+SETTMAVG,EN=0,CD=1,PD=1,AVG=300,TV=1,TA=1,TC=1,CY="ENU",FO=0,SO=0,DF=100,DISTILT=0,TPG=0,MAPBINS=0
+#StartCustomCommands
+SETPLAN,SO=1
+SETTMAVG,FO=1,DF=103
+#EndCustomCommands
+SAVE,ALL
