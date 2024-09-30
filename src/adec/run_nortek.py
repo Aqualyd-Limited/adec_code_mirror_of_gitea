@@ -11,6 +11,7 @@ import utils
 import nortek_comms
 
 global n  # the Nortek communication class instance
+global echodata_f  # writes echo data to a file
 
 
 def signal_handler(sig, frame):
@@ -37,6 +38,8 @@ def finish():
 
     logging.info('Closing network connection to Nortek')
     n.close()
+
+    echodata_f.close()
 
     utils.db.close()
 
@@ -108,8 +111,9 @@ def main():
     n.recv()
     sleep(3)  # wait for all of GETALL to be received
 
-    f = open(cfg.echo_file, mode='a', newline='')
-    echodata = csv.writer(f)
+    global echodata_f
+    echodata_f = open(cfg.echo_file, mode='a', newline='')
+    echodata = csv.writer(echodata_f)
 
     utils.db.add_status_data('Started pinging')
 
