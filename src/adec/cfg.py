@@ -8,7 +8,7 @@ if os.name == 'nt':
     projectDir = Path(r'C:\Users\GavinMacaulay\OneDrive - Aqualyd Limited\Documents') / \
                    Path(r'Aqualyd\Projects\2023-09 AAD Calibration kit')
 else:  # linux
-    projectDir = Path('/home/adec/ADEC-code')
+    projectDir = Path('/home/adec')
 
 logDirectory = projectDir/'logs'
 dbDirectory = logDirectory
