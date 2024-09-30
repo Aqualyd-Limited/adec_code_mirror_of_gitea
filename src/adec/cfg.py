@@ -22,6 +22,8 @@ deploy_dir = projectDir/'ADEC-code'/'resources'
 deploy_file = deploy_dir/'AD2CP_100kHz_101610_calibrate_with_currents.deploy'
 
 nortek_port = 9001  # for communicating over TCP with the nortek
+nortek_ip = ''  # will cause a search for norteks on the local network
+nortek_ip = '192.168.1.192'  # only for developing (speeds up starting of communication)
 
 # Make the various directories, if not already done.
 os.makedirs(logDirectory, exist_ok=True)

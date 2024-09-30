@@ -6,6 +6,7 @@ from collections import namedtuple
 import struct
 import logging
 from datetime import datetime, timezone
+import numpy as np
 
 
 class nortekComms:
@@ -24,7 +25,7 @@ class nortekComms:
                                                'second', 'microseconds',
                                                'speed_of_sound', 'temperature', 'pressure',
                                                'heading', 'pitch', 'roll',
-                                               'number_of_cells', 'cell_size',
+                                               'number_of_cells', 'cell_size', 'blanking',
                                                'nom_corr', 'temp_press_sensor',
                                                'batt_voltage',
                                                'mag_x', 'max_y', 'mag_z',
@@ -41,7 +42,7 @@ class nortekComms:
                                          'second', 'microseconds',
                                          'speed_of_sound', 'temperature', 'pressure',
                                          'heading', 'pitch', 'roll',
-                                         'data_dims', 'cell_size',
+                                         'data_dims', 'cell_size', 'blanking',
                                          'nom_corr', 'temp_press_sensor',
                                          'batt_voltage',
                                          'mag_x', 'max_y', 'mag_z',
@@ -156,7 +157,7 @@ class nortekComms:
             case 0x23 | 0x24:
                 logging.info('Received raw echosounder data')
             case 0x1c:  # echosounder
-                c1 = struct.unpack('<BBHI6BHHhLHhhHHxxBBH 6h 3H bb hh HHII', common[:76])
+                c1 = struct.unpack('<BBHI6BHHhLHhhHHHBBH 6h 3H bb hh HHII', common[:76])
 
                 d = self.to_physical_units(self.echosounder_t._make(c1)._asdict())
                 d['frequency'] /= 10  # [kHz]
@@ -170,33 +171,51 @@ class nortekComms:
 
                 return header, c, echoes
             case 0x16:  # velocity data
-                c1 = struct.unpack('<BBHI6BHHhLHhhHHxxBBH 6h 3H bb hh HHII', common[:76])
+                c1 = struct.unpack('<BBHI6BHHhLHhhHHHBBH 6h 3H bb hh HHII', common[:76])
 
                 d = self.to_physical_units(self.velocity_t._make(c1)._asdict())
                 # d['ambiguity_velocity'] /= ??  # [m/s]
                 c = self.velocity_t(**d)  # put back into a namedtuple
 
                 # And then sort out the velocities, etc.
-                cs = c.data_dims >> 10 & 0b11  # bits 10 and 11
-                number_beams = c.data_dims >> 12 & 0b1111  # bits 12 to 15
-                number_cells = c.data_dims & 1024  # bits 0 to 9
+                coord_sys = c.data_dims >> 10 & 0b11  # bits 10 and 11
+                num_beams = c.data_dims >> 12 & 0b1111  # bits 12 to 15
+                num_cells = c.data_dims & 1023  # bits 0 to 9
                 has_velocity = c.config_bit_mask >> 5 & 0b1
-                has_amplitude = c.config_bit_mask >> 6 & 0b1
-                has_correlation = c.config_bit_mask >> 7 & 0b1
-                has_altimeter = c.config_bit_mask >> 8 & 0b1
-                has_altimeter_raw = c.config_bit_mask >> 9 & 0b1
-                has_AST = c.config_bit_mask >> 10 & 0b1
-                has_AHRS = c.config_bit_mask >> 12 & 0b1
-                has_percent_good = c.config_bit_mask >> 13 & 0b1
-                has_std = c.config_bit_mask >> 14 & 0b1
+                # has_amplitude = c.config_bit_mask >> 6 & 0b1
+                # has_correlation = c.config_bit_mask >> 7 & 0b1
+                # has_altimeter = c.config_bit_mask >> 8 & 0b1
+                # has_altimeter_raw = c.config_bit_mask >> 9 & 0b1
+                # has_AST = c.config_bit_mask >> 10 & 0b1
+                # has_AHRS = c.config_bit_mask >> 12 & 0b1
+                # has_percent_good = c.config_bit_mask >> 13 & 0b1
+                # has_std = c.config_bit_mask >> 14 & 0b1
 
-                v = [0]
-                return header, c, v
+                di = c.offset_of_data
+                if has_velocity:
+                    if coord_sys != 0:
+                        logging.warning('Currents coordinate system is not "ENU"')
+                    num_values = num_beams*num_cells
+
+                    vel = struct.unpack(f'<{num_values}h', common[di:di+2*num_values])
+                    v = np.array(vel).astype(float).reshape(num_beams, num_cells).T
+                    # convert to m/s
+                    v *= np.power(10.0, c.vel_scaling)
+                return header, c, v, self.calc_range(num_cells, c)
             case _:
                 logging.info(f'Received unsupported data_series_id = 0x{header.data_series_id:x}')
                 return (None,)
 
         return (None,)
+
+    def calc_range(self, num_cells, c):
+        """Calculate a range vector for the echosounder or current data."""
+        blanking_scale = 0.001  # mm to m
+        if c.status & 0b10:
+            blanking_scale = 0.01  # cm to m
+        # Nortek software looks to set the range to the furtherest away part of the cell,
+        # so copy that there.
+        return np.arange(num_cells) * c.cell_size + c.blanking*blanking_scale + c.cell_size
 
     def to_physical_units(self, d):
         """Convert to physical units in common record."""

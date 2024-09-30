@@ -60,6 +60,31 @@ def get_iso8601_now():
     return datetime.now(timezone.utc).isoformat(sep=' ')
 
 
+class average_currents():
+    """Calculate average currents."""
+
+    def __init__(self, length):
+        self.length = length  # [pings]
+        self.current_sum = None  # [m/s]
+        self.count = 0
+
+    def add_currents(self, c):
+        """Add currents to average."""
+        self.count += 1
+        if self.current_sum is None:
+            self.current_sum = c
+        else:
+            self.current_sum += c
+
+        if self.count >= self.length:
+            avg = self.current_sum / self.count
+            self.current_sum *= 0
+            self.count = 0
+            return avg
+
+        return None
+
+
 class database:
     """Work with the database."""
 
@@ -78,7 +103,7 @@ class database:
                             '(datetime, mode);')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS currents '
-                            '(datetime, serial, depth, vel_east, vel_north, vel_up);')
+                            '(datetime, serial, depth, vel_east, vel_north, vel_up1, vel_up2);')
 
     def add_ping_metadata(self, r):
         """Add ping metadata."""
@@ -99,12 +124,12 @@ class database:
         with self.db:
             self.db.execute('INSERT INTO status VALUES(?,?)', data)
 
-    def add_current_data(self, r):
+    def add_current_data(self, r, depth, vel_east, vel_north, vel_up1, vel_up2):
         """Add current data."""
         dt = make_iso8601(r)
-        data = (dt, r.serial_number, 1, 2, 3, 4)
+        data = (dt, r.serial_number, depth, vel_east, vel_north, vel_up1, vel_up2)
         with self.db:
-            self.db.execute('INSERT INTO currents VALUES(?,?,?,?,?,?)', data)
+            self.db.execute('INSERT INTO currents VALUES(?,?,?,?,?,?,?)', data)
 
     def close(self):
         """Close the connection."""

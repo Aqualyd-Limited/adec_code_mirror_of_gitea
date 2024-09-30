@@ -14,56 +14,22 @@ global n  # the Nortek communication class instance
 global echodata_f  # writes echo data to a file
 
 
-def signal_handler(sig, frame):
-    """Catch signals."""
-    logging.info('Caught signal to end')
-    finish()
-
-
-def finish():
-    """End nicely."""
-    # end the data collection and turn off
-    logging.info('Interrupting Nortek')
-    n.interrupt()
-
-    n.send('MC')
-    sleep(0.5)
-    n.recv()
-
-    n.send('POWERDOWN')  # only works in COMMAND mode
-    sleep(0.5)
-    n.recv()  # should be a 3 line response
-
-    utils.db.add_status_data('Stopped pinging')
-
-    logging.info('Closing network connection to Nortek')
-    n.close()
-
-    logging.info('Closing echodata file')
-    echodata_f.close()
-
-    logging.info('Closing database connection')
-    utils.db.close()
-
-    sys.exit(0)
-
-
 def main():
     """Run the Nortek Signature100."""
     signal.signal(signal.SIGINT, signal_handler)
-
     utils.setupLogging(cfg.logDirectory, 'nortek')
 
-    # These will come from the command line.
-    logging.info('Searching network for Norteks')
-    devices = utils.get_nortek_ip()
-    if len(devices) == 0:
-        logging.error('No Norteks found on the local network')
-        sys.exit()
-    if len(devices) > 1:
-        logging.warning('More than one Nortek found on the local network')
-
-    ipaddr = devices[0]  # choose the first one!
+    if cfg.nortek_ip == '':
+        logging.info('Searching network for Norteks')
+        devices = utils.get_nortek_ip()
+        if len(devices) == 0:
+            logging.error('No Norteks found on the local network')
+            sys.exit()
+        if len(devices) > 1:
+            logging.warning('More than one Nortek found on the local network')
+        ipaddr = devices[0]  # choose the first one!
+    else:
+        ipaddr = cfg.nortek_ip
 
     # Check that the given ip address is a Nortek.
     r = requests.get('http://' + ipaddr)
@@ -115,6 +81,8 @@ def main():
     echodata_f = open(cfg.echo_file, mode='a', newline='')
     echodata = csv.writer(echodata_f)
 
+    avg_cur = utils.average_currents(5)
+
     utils.db.add_status_data('Started pinging')
 
     # receive data
@@ -144,7 +112,8 @@ def main():
                                 logging.info('Received: {}'.format(line))
                         case 0x1C:  # echosounder record
                             record = r[2]
-                            logging.info('Received echodata for {:.0f} kHz'.format(record.frequency))
+                            logging.info('Received echodata for {:.0f} kHz'.
+                                         format(record.frequency))
                             utils.db.add_ping_metadata(record)
                             # write r[3] to a txt file
                             h = [*[utils.make_iso8601(record), record.frequency,
@@ -153,8 +122,17 @@ def main():
                         case 0x16:  # velocty record
                             record = r[2]
                             logging.info('Received velocity data')
-                            utils.db.add_current_data(record)
-                            # extract currents from r[3]
+                            cur = avg_cur.add_currents(r[3])
+                            if cur is not None:
+                                logging.info('New average velocity data available')
+                                # Store the most furtherest bin
+                                depth = r[4][-1]
+                                vel_east = cur[-1, 0]
+                                vel_north = cur[-1, 1]
+                                vel_up1 = cur[-1, 2]
+                                vel_up2 = cur[-1, 3]
+                                utils.db.add_current_data(record, depth, vel_east,
+                                                          vel_north, vel_up1, vel_up2)
                         case _:
                             logging.info('Unexpected message type '
                                          ' received 0x{:x}'.format(header.data_series_id))
@@ -162,6 +140,40 @@ def main():
                 logging.info('Timed out waiting for data from Nortek')
             case _:
                 logging.info('Unknown data received')
+
+
+def signal_handler(sig, frame):
+    """Catch signals."""
+    logging.info('Caught signal to end')
+    finish()
+
+
+def finish():
+    """End nicely."""
+    # end the data collection and turn off
+    logging.info('Interrupting Nortek')
+    n.interrupt()
+
+    n.send('MC')
+    sleep(0.5)
+    n.recv()
+
+    n.send('POWERDOWN')  # only works in COMMAND mode
+    sleep(0.5)
+    n.recv()  # should be a 3 line response
+
+    utils.db.add_status_data('Stopped pinging')
+
+    logging.info('Closing network connection to Nortek')
+    n.close()
+
+    logging.info('Closing echodata file')
+    echodata_f.close()
+
+    logging.info('Closing database connection')
+    utils.db.close()
+
+    sys.exit(0)
 
 
 if __name__ == "__main__":
