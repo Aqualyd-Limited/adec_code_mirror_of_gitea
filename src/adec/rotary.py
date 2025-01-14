@@ -59,7 +59,7 @@ class Rotary:
 
     def open(self):
         """Open the serial port."""
-        self.device = serial.Serial(self.port, 115200, xonxoff=True, timeout=0.2)
+        self.device = serial.Serial(self.port, 115200, timeout=1)
 
     def close(self):
         """Close the serial port."""
@@ -68,7 +68,8 @@ class Rotary:
     def system_info(self):
         """Get the system info from the device."""
         ack = self._send('p'.encode('ASCII'))
-
+        print(f'Received {len(ack)} bytes')
+        print(ack.hex())
         # Decode the system info packet. Ignore the CRC for the moment
         info = MotorInfo(*struct.unpack('>cBBiiibbihB', ack[2:-2])[1:])
 
@@ -98,10 +99,10 @@ class Rotary:
     def _send(self, cmd: bytearray) -> bytearray:
         """Send the packet out on the serial port."""
         packet = self._make_packet(cmd)
-
+        print(f'Sending: {packet.hex(" ")}')
         self.device.write(packet)
         # Wait for acknowledgement
-        sleep(0.050)
+        #        sleep(0.005)
         return self.device.read(255)
 
     @staticmethod
