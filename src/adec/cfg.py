@@ -25,6 +25,9 @@ nortek_port = 9001  # for communicating over TCP with the nortek
 nortek_ip = ''  # will cause a search for norteks on the local network
 #nortek_ip = '192.168.1.192'  # only for developing (speeds up starting of communication)
 
+# calculate average current over this many ADCP pings
+current_average_over = 15
+
 # Make the various directories, if not already done.
 os.makedirs(logDirectory, exist_ok=True)
 os.makedirs(dbDirectory, exist_ok=True)

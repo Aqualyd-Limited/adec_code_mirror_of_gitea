@@ -81,7 +81,7 @@ def main():
     echodata_f = open(cfg.echo_file, mode='a', newline='')
     echodata = csv.writer(echodata_f)
 
-    avg_cur = utils.average_currents(5)
+    avg_cur = utils.average_currents(cfg.current_average_over)
 
     utils.db.add_status_data('Started pinging')
 
