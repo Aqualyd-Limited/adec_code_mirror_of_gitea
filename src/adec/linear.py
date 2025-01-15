@@ -10,14 +10,14 @@ import string
 
 def stm_ascii_only(text):
     """Strip out non ASCII."""
-    if (isinstance(text, (bytes, bytearray))):
+    if isinstance(text, (bytes, bytearray)):
         ret = ''.join([chr(i) if chr(i) in string.printable else ' ' for i in text])
         return ret.rstrip()
 
     return str(text)
 
 
-class STP_Motor_SCL:
+class STFMotor:
     """Control a motor using an Applied Motion Products STP motor driver."""
 
     ip = ''
@@ -38,25 +38,25 @@ class STP_Motor_SCL:
         if local_port is None:
             ll = re.match(r'(.*)\.(.*)\.(.*)\.(.*)', ip)
             port_offset = ll.group(4)
-            self._log.info("port offset " + port_offset)
+            self._log.info("port offset %s", port_offset)
             self.local_port = 15000 + int(port_offset)
         else:
             self.local_port = local_port
 
-        self._log.info("Initing Stm: IP=" + ip + " local UDP port = " + str(self.local_port))
+        self._log.info("Initing Stm: IP=%s local UDP port = %d", ip, self.local_port)
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         if self.sock is None:
-            raise Exception("Unable to create new UDP socket")
+            raise RuntimeError("Unable to create new UDP socket")
 
         self.sock.bind(("0.0.0.0", self.local_port))
 
         self.sock.settimeout(self.default_socket_timeout)
 
         mv = self.get_model_revision()
-        self._log.info("Model Revision is '" + str(mv) + "'")
+        self._log.info("Model Revision is %s", mv)
 
         rv = self.get_revision_level()
-        self._log.info("Revision Level is '" + str(rv) + "'")
+        self._log.info("Revision Level is %d", rv)
 
     def ip_addr(self):  # noqa: D102
         return self.ip
@@ -78,7 +78,7 @@ class STP_Motor_SCL:
 
     def get_model_revision(self):  # noqa: D102
         s = self.scl_send_command("MV", 'none')
-        return [x for x in s if x in string.printable]
+        return ''.join([x for x in s if x in string.printable])
 
     def get_revision_level(self):  # noqa: D102
         return self.scl_send_command("RV", 'value')
@@ -109,8 +109,8 @@ class STP_Motor_SCL:
 
     def check_accl_range(self, rpsps):  # noqa: D102
         if (rpsps < 0.167 or rpsps > 5461.167):
-            self._log.error("ERROR: rpsps is out of range: " + str(rpsps))
-            raise Exception("rpsps is out of range: " + str(rpsps))
+            self._log.error("ERROR: rpsps is out of range: %f", rpsps)
+            raise ValueError("rpsps is out of range: " + str(rpsps))
 
     def set_acceleration_rate(self, rpsps):  # noqa: D102
         """ Minimum of 0.167 per manual."""
@@ -158,7 +158,7 @@ class STP_Motor_SCL:
         self.scl_send_command("FL")
 
     def feed_to_position(self, steps):  # noqa: D102
-        self._log.info("Feeding to " + str(steps))
+        self._log.info("Feeding to %d", steps)
         self.move_distance(steps)
         return self.scl_send_command("FP")
 
@@ -243,15 +243,14 @@ class STP_Motor_SCL:
         # from the motor that need to be purged
         self.sock.settimeout(3)
 
-        for i in range(1, 15):
+        for _ in range(1, 15):
             try:
                 data = ""
-                data, addr = self.sock.recvfrom(1024)
+                data, _ = self.sock.recvfrom(1024)
                 data = data.strip()
-                self._log.info("Purged a packet from the RX socket: " + self.ip +
-                               ": '" + str(data) + "'")
+                self._log.info("Purged a packet from the RX socket: %s:%s", self.ip, data)
 
-                if (data.find("%") != -1):
+                if data.find("%") != -1:
                     self._log.info("Got a percent...")
                     got_percent = True
                     break
@@ -261,7 +260,7 @@ class STP_Motor_SCL:
 
         self.sock.settimeout(self.default_socket_timeout)
 
-        self._log.info("Got percent = " + str(got_percent))
+        self._log.info("Got percent = %s", got_percent)
         return got_percent
 
     def scl_send_command(self, cmd, cmd_type='executed'):
@@ -280,24 +279,25 @@ class STP_Motor_SCL:
         # print("Command:", command, ", Len = ", (str)(len(command)))
 
         if not self.sock.sendto(command, (self.ip, self.port)):
-            raise Exception("Unable to send UDP command to motor")
+            raise RuntimeError("Unable to send UDP command to motor")
 
         # time.sleep(0.010)
-        data, addr = self.sock.recvfrom(1024)  # buffer size is 1024 bytes
+        data, _ = self.sock.recvfrom(1024)  # buffer size is 1024 bytes
         data = bytearray(data)
         rx_time = time.process_time()
         cmd_time = rx_time - send_time
 
         # for i in range(0,len(data)):
         #  print("data[",i,"]= '",data[i],"'")
-        self._log.debug("Raw data from datagram is '" + stm_ascii_only(data.rstrip()) + "'")
+        self._log.debug("Raw data from datagram is %s", stm_ascii_only(data.rstrip()))
 
         # The ack for an executed command is a % and a buffered command is a asterix *
-        if ((cmd_type == 'executed' and data[2] != ord('%') and data[2] != ord('*'))):
-            self._log.error("ERROR: received message: '" + str(data) + "'")
-            self._log.error("ERROR: received message: '" + str(data[1]) + "', " + cmd_type)
-            raise Exception("Did not get expected response from " + str(self.ip) + ", '" +
-                            cmd_type + "' command '" + str(cmd) + "', Motor: '" + str(data) + "'")
+        if (cmd_type == 'executed' and data[2] != ord('%') and data[2] != ord('*')):
+            self._log.error("ERROR: received message: '%s'", data)
+            self._log.error("ERROR: received message: '%s', %s", data[1], cmd_type)
+            raise RuntimeError("Did not get expected response from " + str(self.ip) + ", '" +
+                               cmd_type + "' command '" + str(cmd) + "', Motor: '" +
+                               str(data) + "'")
 
         if data[0] == 0 and data[1] == 7:
             data[0] = ord(' ')
@@ -313,7 +313,7 @@ class STP_Motor_SCL:
         if (cmd_type == 'value' and re.match(r'^[0-9\.]+$', data)):
             data = float(data)
 
-        if (cmd_type == 'value_hex_signed'):
+        if cmd_type == 'value_hex_signed':
             m = re.search(r'^.*=([0-9A-Z\.]+)$', data)
             if m:
                 # self._log.debug("Group is '" + str(m.group(1)) + "'")
@@ -325,6 +325,6 @@ class STP_Motor_SCL:
 
                 # self._log.debug("Data parsed is " + str(data))
 
-        self._log.info(str(time.process_time()) + ": cmd_time = " + str(cmd_time) +
-                       " Return data is '" + stm_ascii_only(str(data)) + "'")
+        self._log.info("%f: %f: Return data is '%s'", time.process_time(), cmd_time,
+                       stm_ascii_only(str(data)))
         return data
