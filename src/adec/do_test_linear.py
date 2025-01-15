@@ -4,6 +4,7 @@
 import sys
 import logging
 import linear
+from time import sleep
 
 root = logging.getLogger()
 # root.setLevel(logging.DEBUG)
@@ -14,7 +15,7 @@ formatter = logging.Formatter('%(levelname)s - %(message)s')
 handler.setFormatter(formatter)
 root.addHandler(handler)
 
-act = linear.STP_Motor_SCL('192.168.1.201')
+act = linear.STFMotor('192.168.1.201')
 
 # %%
 act.setup_motor(velocity=1.0, accl_decl_rate=2)
@@ -22,7 +23,21 @@ act.set_motor_current_rated(4.0)
 
 t = act.get_immediate_temperature()
 v = act.get_immediate_voltage()
+print(f'Driver temperature is {t:.1f} °C and voltage is {v:.2f} V')
 
 act.set_motor_enable()
-act.feed_to_length(-20000)  # relative move
-act.set_motor_disable()
+act.feed_to_length(20000)  # relative move
+
+for _ in range(20):
+    vel = act.get_immediate_velocity_actual()
+    curr = act.get_immediate_current()
+    print(f'Velocity = {vel}, current: {curr:.1f} A')
+    sleep(0.5)
+
+act.set_motor_disable()  # reduces power consumption
+
+# Emergency stop
+#  act.set_motor_disable()
+
+# %%
+act.close()
