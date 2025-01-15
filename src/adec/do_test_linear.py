@@ -26,7 +26,7 @@ v = act.get_immediate_voltage()
 print(f'Driver temperature is {t:.1f} °C and voltage is {v:.2f} V')
 
 act.set_motor_enable()
-act.feed_to_length(20000)  # relative move
+act.feed_to_length(-20000)  # relative move
 
 for _ in range(20):
     vel = act.get_immediate_velocity_actual()

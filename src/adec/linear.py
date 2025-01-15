@@ -90,22 +90,22 @@ class STFMotor:
         return self.scl_send_command("RS", 'value')
 
     def no_operation(self):  # noqa: D102
-        return self.scl_send_command("NO")
+        self.scl_send_command("NO")
 
     def reset(self):  # noqa: D102
-        return self.scl_send_command("RE")
+        self.scl_send_command("RE")
 
     def set_velocity_max(self, rps):  # noqa: D102
-        return self.scl_send_command("VM" + str(round(rps, 4)))
+        self.scl_send_command("VM" + str(round(rps, 4)))
 
     def set_jog_speed(self, rps):  # noqa: D102
-        return self.scl_send_command("JS" + str(round(rps, 4)))
+        self.scl_send_command("JS" + str(round(rps, 4)))
 
     def set_change_speed(self, rps):  # noqa: D102
-        return self.scl_send_command("CS" + str(round(rps, 4)))
+        self.scl_send_command("CS" + str(round(rps, 4)))
 
     def set_velocity(self, rps):  # noqa: D102
-        return self.scl_send_command("VE" + str(round(rps, 4)))
+        self.scl_send_command("VE" + str(round(rps, 4)))
 
     def check_accl_range(self, rpsps):  # noqa: D102
         if (rpsps < 0.167 or rpsps > 5461.167):
@@ -115,11 +115,11 @@ class STFMotor:
     def set_acceleration_rate(self, rpsps):  # noqa: D102
         """ Minimum of 0.167 per manual."""
         self.check_accl_range(rpsps)
-        return self.scl_send_command("AC" + (str)(rpsps))
+        self.scl_send_command("AC" + (str)(rpsps))
 
     def set_decceleration_rate(self, rpsps):  # noqa: D102
         self.check_accl_range(rpsps)
-        return self.scl_send_command("DE" + (str)(rpsps))
+        self.scl_send_command("DE" + (str)(rpsps))
 
     def get_acceleration_rate(self):  # noqa: D102
         return self.scl_send_command("AC", 'value')
@@ -129,11 +129,11 @@ class STFMotor:
 
     def set_jog_acceleration_rate(self, rpsps):  # noqa: D102
         self.check_accl_range(rpsps)
-        return self.scl_send_command("JA" + (str)(rpsps))
+        self.scl_send_command("JA" + (str)(rpsps))
 
     def set_jog_decceleration_rate(self, rpsps):  # noqa: D102
         self.check_accl_range(rpsps)
-        return self.scl_send_command("JL" + (str)(rpsps))
+        self.scl_send_command("JL" + (str)(rpsps))
 
     def get_jog_acceleration_rate(self):  # noqa: D102
         return self.scl_send_command("JA", 'value')
@@ -142,16 +142,16 @@ class STFMotor:
         return self.scl_send_command("JL", 'value')
 
     def commence_jogging(self):  # noqa: D102
-        return self.scl_send_command("CJ")
+        self.scl_send_command("CJ")
 
     def stop_jogging(self):  # noqa: D102
-        return self.scl_send_command("SJ")
+        self.scl_send_command("SJ")
 
     def stop_and_kill(self, decel_rate=""):  # noqa: D102
-        return self.scl_send_command("SK"+decel_rate)
+        self.scl_send_command("SK"+decel_rate)
 
     def move_distance(self, steps):  # noqa: D102
-        return self.scl_send_command("DI" + (str)(steps))
+        self.scl_send_command("DI" + (str)(steps))
 
     def feed_to_length(self, steps):  # noqa: D102
         self.move_distance(steps)
@@ -160,7 +160,7 @@ class STFMotor:
     def feed_to_position(self, steps):  # noqa: D102
         self._log.info("Feeding to %d", steps)
         self.move_distance(steps)
-        return self.scl_send_command("FP")
+        self.scl_send_command("FP")
 
     def set_position_limit(self, steps):  # noqa: D102
         self.scl_send_command("PL" + (str)(steps))
@@ -178,13 +178,13 @@ class STFMotor:
         self.scl_send_command("ST")
 
     def seek_home(self, append):  # noqa: D102
-        return self.scl_send_command("SH" + (str)(append))
+        self.scl_send_command("SH" + (str)(append))
 
     def enable_input(self, append):  # noqa: D102
-        return self.scl_send_command("SI" + (str)(append))
+        self.scl_send_command("SI" + (str)(append))
 
     def set_position(self, fv):  # noqa: D102
-        return self.scl_send_command("SP" + (str)(fv))
+        self.scl_send_command("SP" + (str)(fv))
 
     def get_mechanical_gearing(self):  # noqa: D102
         return self.mechanical_gearing
