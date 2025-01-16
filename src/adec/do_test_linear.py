@@ -5,6 +5,7 @@ import sys
 import logging
 import linear
 from time import sleep
+from utils import get_stf_ip
 
 root = logging.getLogger()
 # root.setLevel(logging.DEBUG)
@@ -15,7 +16,8 @@ formatter = logging.Formatter('%(levelname)s - %(message)s')
 handler.setFormatter(formatter)
 root.addHandler(handler)
 
-act = linear.STFMotor('192.168.1.201')
+stf = get_stf_ip()  #  should find 3 devices
+act = linear.STFMotor(stf[1])
 
 # %%
 act.setup_motor(velocity=1.0, accl_decl_rate=2)
