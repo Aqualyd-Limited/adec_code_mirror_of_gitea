@@ -13,8 +13,8 @@ import shlex
 from subprocess import Popen, PIPE
 
 
-def get_nortek_ip():
-    """Get the IP address of all Nortek systems on the local network."""
+def get_ip_mac():
+    """Get the IP address and MAC address of all devices on the local network."""
     if os.name == 'nt':
         # These four lines to get the IP address of the Ethernet connection
         # will be fragile, but coping with Windows is only for development
@@ -27,7 +27,7 @@ def get_nortek_ip():
     else:  # linux
         cmd = 'arp -i eth0'
 
-    devices = []
+    devices = {}
     process = Popen(shlex.split(cmd), stdout=PIPE)
     out = process.communicate()[0]
     lines = out.decode('ASCII').splitlines()
@@ -36,16 +36,58 @@ def get_nortek_ip():
         if len(ll) > 0:
             if ll[0][0].isdigit():
                 ipaddr = ll[0]
-                logging.info('Checking IP {} for a Nortek system'.format(ipaddr))
-                try:
-                    r = requests.get(f'http://{ipaddr}/index.html', timeout=1)
-                    if 'Nortek Signature Series' in r.text:
-                        logging.info('Found Nortek at IP {}'.format(ipaddr))
-                        devices.append(ipaddr)
-                except socket.error:
-                    pass
-
+                if os.name == 'nt':
+                    mac = ll[1].replace('-', ':')
+                else:  # linux
+                    mac = ll[2]
+                devices[ipaddr] = mac
     return devices
+
+
+# MAC addresses of the ADEC STF stepper motor controllers.
+stf_mac = ['68:27:19:ba:c0:77',
+           '68:27:19:ba:94:bb',
+           '68:27:19:ba:b1:cf']
+stf_label = ['1', '2', '3']
+
+
+def classify_ip_devices():
+    """Work out what device each IP address is."""
+    devices = get_ip_mac()
+
+    norteks = {}
+    stf = {}
+
+    for ip, mac in devices.items():
+        # Is it a Nortek Signature ADCP?
+        try:
+            r = requests.get(f'http://{ip}/index.html', timeout=1)
+            if 'Nortek Signature Series' in r.text:
+                logging.info('Found Nortek at IP {}'.format(ip))
+                norteks[ip] = mac
+                continue
+        except socket.error:
+            pass
+
+        # Is it a STF stepper motor controller?
+        if mac in stf_mac:
+            label = [ll for m, ll in zip(stf_mac, stf_label) if m == mac]
+            stf[label[0]] = ip
+            continue
+
+    return norteks, stf
+
+
+def get_stf_ip() -> dict:
+    """Get the IP address of all STF systems on the local network."""
+    _, stf = classify_ip_devices()
+    return stf
+
+
+def get_nortek_ip() -> list:
+    """Get the IP address of all Nortek systems on the local network."""
+    norteks, _ = classify_ip_devices()
+    return list(norteks.keys())
 
 
 def make_iso8601(r):
