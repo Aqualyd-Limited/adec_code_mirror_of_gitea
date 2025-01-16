@@ -40,7 +40,9 @@ v = a.get_immediate_voltage()
 print(f'Driver temperature is {t:.1f} °C and voltage is {v:.2f} V')
 
 a.set_motor_enable()
+a.set_position(0)  # sets current position as home
 a.feed_to_length(-20000)  # relative move
+a.feed_to_position(-20000)  # absolute move
 
 for _ in range(20):
     vel = a.get_immediate_velocity_actual()
@@ -51,7 +53,8 @@ for _ in range(20):
 a.set_motor_disable()  # reduces power consumption
 
 # Emergency stop
-#  act.set_motor_disable()
+#  a.stop()
+a.set_motor_disable()
 
 # %%
 a.close()
