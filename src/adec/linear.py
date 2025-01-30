@@ -61,6 +61,15 @@ class STFMotor:
     def ip_addr(self):  # noqa: D102
         return self.ip
 
+    def get_true_position():
+        """Get true position from potentiometer."""
+        # Read ADC
+
+        # Convert to extension
+        position = 0.0
+
+        return position
+
     def setup_motor(self, accl_decl_rate=0.4, gearing=4000, jog_speed=0.4, velocity=0.4):
         """Set initial motor settings, gearing, modes and velocities."""
         self._log.info("Setting up motor...")
