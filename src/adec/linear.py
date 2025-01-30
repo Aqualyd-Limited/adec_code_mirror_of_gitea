@@ -24,7 +24,7 @@ class STFMotor:
     port = 7775  # UDP port. The TCP port is 7776
     local_port = 15000
     sock = None
-    motor_gearing = 4000
+    motor_gearing = 400
     mechanical_gearing = 1.0  # Used if there are gears attached to the motor
     default_socket_timeout = 5
 
