@@ -48,7 +48,7 @@ def get_ip_mac():
 stf_mac = ['68:27:19:ba:c0:77',
            '68:27:19:ba:94:bb',
            '68:27:19:ba:b1:cf']
-stf_label = ['1', '2', '3']
+stf_label = ['3', '2', '1']
 
 
 def classify_ip_devices():
