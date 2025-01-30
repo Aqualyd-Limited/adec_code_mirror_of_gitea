@@ -155,7 +155,7 @@ class database:
                             'position, status)')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS system'
-                            '(datetime, temperature, humidity, pitch, roll, heading)')
+                            '(datetime, temperature, humidity, pressure, pitch, roll, heading)')
 
     def add_ping_metadata(self, r):
         """Add ping metadata."""
@@ -183,27 +183,27 @@ class database:
         with self.db:
             self.db.execute('INSERT INTO currents VALUES(?,?,?,?,?,?,?)', data)
 
-    def add_linear_data(self, timestamp, id, temperature, voltage, current, position, status):
+    def add_linear_data(self, id, temperature, voltage, current, position, status):
         """Add linear actuator data."""
-        dt = make_iso8601(timestamp)
+        dt = get_iso8601_now()
         data = (dt, id, temperature, voltage, current, position, status)
         with self.db:
             self.db.execute('INSERT INTO linear VALUES(?,?,?,?,?,?,?)', data)
 
-    def add_rotary_data(self, timestamp, temperature1, temperature2, voltage, current,
+    def add_rotary_data(self, temperature1, temperature2, voltage, current,
                         position, status):
         """Add rotary actuator data."""
-        dt = make_iso8601(timestamp)
+        dt = get_iso8601_now()
         data = (dt, temperature1, temperature2, voltage, current, position, status)
         with self.db:
             self.db.execute('INSERT INTO rotary VALUES(?,?,?,?,?,?,?)', data)
 
-    def add_system_data(self, timestamp, temperature, humidity, pitch, roll, heading):
+    def add_system_data(self, temperature, humidity, pressure, pitch, roll, heading):
         """Add system information."""
-        dt = make_iso8601(timestamp)
-        data = (dt, temperature, humidity, pitch, roll, heading)
+        dt = get_iso8601_now()
+        data = (dt, temperature, humidity, pressure, pitch, roll, heading)
         with self.db:
-            self.db.execute('INSERT INTO system VALUES(?,?,?,?,?,?)', data)
+            self.db.execute('INSERT INTO system VALUES(?,?,?,?,?,?,?)', data)
 
     def close(self):
         """Close the connection."""
