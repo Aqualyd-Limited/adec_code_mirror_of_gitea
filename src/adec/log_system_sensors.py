@@ -14,9 +14,9 @@ while True:
     t = sense.get_temperature()
     p = sense.get_pressure()
 
-    pitch, roll, yaw = sense.get_orientation()
+    o = sense.get_orientation()
 
-    utils.db.add_system_data(t, h, p, pitch, roll, yaw)
+    utils.db.add_system_data(t, h, p, o['pitch'], o['roll'], o['yaw'])
 
     sleep(5)
 
