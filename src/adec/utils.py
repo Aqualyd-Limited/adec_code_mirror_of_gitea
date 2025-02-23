@@ -138,8 +138,8 @@ class database:
             self.db.execute('CREATE TABLE IF NOT EXISTS ping_metadata '
                             '(datetime, serial, freq, pitch, roll, heading, battery);')
 
-            self.db.execute('CREATE TABLE IF NOT EXISTS ctd '
-                            '(datetime, depth, temperature, salinity, sound_speed);')
+            self.db.execute('CREATE TABLE IF NOT EXISTS ct '
+                            '(datetime, temperature, salinity);')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS status '
                             '(datetime, mode);')
@@ -164,11 +164,11 @@ class database:
         with self.db:
             self.db.execute('INSERT INTO ping_metadata VALUES(?,?,?,?,?,?,?)', data)
 
-    def add_ctd_data(self, datetime, depth, temperature, salinity, sound_speed):
-        """Add CTD data."""
-        data = (datetime, depth, temperature, salinity, sound_speed)
+    def add_ct_data(self, datetime, temperature, salinity):
+        """Add CT data."""
+        data = (datetime, temperature, salinity)
         with self.db:
-            self.db.execute('INSERT INTO ctd VALUES(?,?,?,?,?)', data)
+            self.db.execute('INSERT INTO ct VALUES(?,?,?)', data)
 
     def add_status_data(self, mode):
         """Add status data."""
