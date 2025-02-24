@@ -1,0 +1,7 @@
+pyserial
+SM16relind
+SM8relind
+SM16univin
+sense_hat
+numpy
+requests
