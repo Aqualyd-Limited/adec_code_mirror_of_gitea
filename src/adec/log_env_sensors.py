@@ -7,9 +7,8 @@ import utils
 import logging
 import signal
 from sense_hat import SenseHat
+from ina260 import INA260
 
-# TODO
-# add in battery voltage and current sensor
 
 def signal_handler(sig, fname):
     """Catch signals."""
@@ -24,6 +23,9 @@ def main():
     logging.info('Configuring internal environmental sensors')
     sense = SenseHat()
     sense.set_imu_config(True, True, True)
+    
+    # ina = INA260()
+    # ina.reset_chip()
 
     while True:
         h = sense.get_humidity()
@@ -32,8 +34,8 @@ def main():
 
         o = sense.get_orientation()
 
-        v = 0.0  # [V]
-        i = 0.0 * 1e-3  # [A]
+        # v = ina.voltage()
+        # i = ina.current()
 
         logging.info('Stored data to database')
         utils.db.add_environment_data(t, v, i, h, p, o['pitch'], o['roll'], o['yaw'])
@@ -45,7 +47,7 @@ if __name__ == "__main__":
 
     try:
         signal.signal(signal.SIGINT, signal_handler)
-        utils.setupLogging(cfg.logDirectory, 'ENV')
+        utils.setupLogging(cfg.logDirectory, 'env')
         main()
     except Exception as e:
         logging.info('Caught exception: "%s"', e)
