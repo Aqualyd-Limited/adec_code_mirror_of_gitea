@@ -154,8 +154,9 @@ class database:
                             '(datetime, temperature1, temperature2, voltage, current, '
                             'position, status)')
 
-            self.db.execute('CREATE TABLE IF NOT EXISTS system'
-                            '(datetime, temperature, humidity, pressure, pitch, roll, heading)')
+            self.db.execute('CREATE TABLE IF NOT EXISTS environment'
+                            '(datetime, voltage, current, temperature, humidity, '
+                            'pressure, pitch, roll, heading)')
 
     def add_ping_metadata(self, r):
         """Add ping metadata."""
@@ -198,12 +199,13 @@ class database:
         with self.db:
             self.db.execute('INSERT INTO rotary VALUES(?,?,?,?,?,?,?)', data)
 
-    def add_system_data(self, temperature, humidity, pressure, pitch, roll, heading):
+    def add_environment_data(self, voltage, current, temperature, humidity, 
+                             pressure, pitch, roll, heading):
         """Add system information."""
         dt = get_iso8601_now()
-        data = (dt, temperature, humidity, pressure, pitch, roll, heading)
+        data = (dt, voltage, current, temperature, humidity, pressure, pitch, roll, heading)
         with self.db:
-            self.db.execute('INSERT INTO system VALUES(?,?,?,?,?,?,?)', data)
+            self.db.execute('INSERT INTO environment VALUES(?,??,?,?,?,?,?,?)', data)
 
     def close(self):
         """Close the connection."""

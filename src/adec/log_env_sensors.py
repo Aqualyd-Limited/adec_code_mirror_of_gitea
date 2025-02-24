@@ -8,6 +8,9 @@ import logging
 import signal
 from sense_hat import SenseHat
 
+# TODO
+# add in battery voltage and current sensor
+
 def signal_handler(sig, fname):
     """Catch signals."""
     logging.info('Caught signal to end')
@@ -29,8 +32,11 @@ def main():
 
         o = sense.get_orientation()
 
+        v = 0.0  # [V]
+        i = 0.0 * 1e-3  # [A]
+
         logging.info('Stored data to database')
-        utils.db.add_system_data(t, h, p, o['pitch'], o['roll'], o['yaw'])
+        utils.db.add_environment_data(t, v, i, h, p, o['pitch'], o['roll'], o['yaw'])
 
         sleep(cfg.environmental_interval)
 
