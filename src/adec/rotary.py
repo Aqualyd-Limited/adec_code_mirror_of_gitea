@@ -3,6 +3,9 @@ import serial
 import struct
 from time import sleep
 from dataclasses import dataclass
+import logging
+import utils
+import cfg
 
 
 @dataclass
@@ -56,10 +59,12 @@ class Rotary:
 
     def __init__(self, port: str):
         self.port = port
+        utils.setupLogging(cfg.logDirectory, 'rotary')
 
     def open(self):
         """Open the serial port."""
-        self.device = serial.Serial(self.port, 115200, timeout=1)
+        self.device = serial.Serial(self.port, 115200, timeout=0.25)
+        logging.info('Opened %s', self.port)
 
     def close(self):
         """Close the serial port."""
@@ -67,9 +72,9 @@ class Rotary:
 
     def system_info(self):
         """Get the system info from the device."""
+        logging.debug('Requesting system info')
         ack = self._send('p'.encode('ASCII'))
-        print(f'Received {len(ack)} bytes')
-        print(ack.hex())
+        logging.debug('Received %d bytes for system info', len(ack))
         # Decode the system info packet. Ignore the CRC for the moment
         info = MotorInfo(*struct.unpack('>cBBiiibbihB', ack[2:-2])[1:])
 
@@ -84,26 +89,29 @@ class Rotary:
     def enable(self, on=True):
         """Enable the motor."""
         cmd = struct.pack('>cB', bytes('X', 'ASCII'), 1)
+        logging.info('Enabling')
         return self._send(cmd)
 
     def disable(self, on=True):
         """Disable the motor."""
         cmd = struct.pack('>cB', bytes('X', 'ASCII'), 0)
+        logging.info('Disabling')
         return self._send(cmd)
 
     def goto_angle(self, angle: float):
         """Goto the specified angle."""
         cmd = struct.pack('>ci', bytes('S', 'ASCII'), int(angle*1000))
+        logging.info('Going to %f deg', angle)
         return self._send(cmd)
 
     def _send(self, cmd: bytearray) -> bytearray:
         """Send the packet out on the serial port."""
         packet = self._make_packet(cmd)
-        print(f'Sending: {packet.hex(" ")}')
+        logging.debug('Sending: %s', packet.hex(" "))
         self.device.write(packet)
         # Wait for acknowledgement
-        #        sleep(0.005)
-        return self.device.read(255)
+        sleep(0.005)
+        return self.device.read(100)
 
     @staticmethod
     def _make_packet(payload: bytearray) -> bytearray:

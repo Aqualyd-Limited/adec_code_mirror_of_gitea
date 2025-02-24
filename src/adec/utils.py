@@ -3,6 +3,7 @@
 from pathlib import Path
 import sqlite3
 import logging
+import logging.handlers
 from datetime import datetime, timezone
 import cfg
 import os
@@ -212,12 +213,12 @@ class database:
         self.db.close()
 
 
-def setupLogging(log_dir, label):
+def setupLogging(log_dir, label, level=logging.INFO):
     """Set up info, warning, and error message logger to a file and to the console."""
     now = datetime.now(timezone.utc)
-    logger_filename = Path(log_dir)/Path(now.strftime('log_' + label + '-%Y%m%d-T%H%M%S.log'))
+    logger_filename = Path(log_dir)/Path('log_' + label)
     logger = logging.getLogger('')
-    logger.setLevel(logging.INFO)
+    logger.setLevel(level)
 
     logger.handlers.clear()
 
@@ -225,7 +226,8 @@ def setupLogging(log_dir, label):
     formatter.converter = time.gmtime  # log timestamps in UTC
 
     # A logger to a file that is changed periodically
-    rotatingFile = logging.FileHandler(logger_filename)
+    rotatingFile = logging.handlers.TimedRotatingFileHandler(logger_filename,
+                    when='h', interval=6)
     rotatingFile.setFormatter(formatter)
     logger.addHandler(rotatingFile)
 

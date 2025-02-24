@@ -5,3 +5,4 @@ SM16univin
 sense_hat
 numpy
 requests
+smbus
