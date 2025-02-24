@@ -8,12 +8,6 @@ import logging
 import signal
 from sense_hat import SenseHat
 
-# TODO
-# catch exceptions and restart the loop
-# log to logger
-# cope with set_imu_config() failing sometimes
-# make loggin interval a variable
-
 def signal_handler(sig, fname):
     """Catch signals."""
     logging.info('Caught signal to end')
@@ -38,7 +32,7 @@ def main():
         logging.info('Stored data to database')
         utils.db.add_system_data(t, h, p, o['pitch'], o['roll'], o['yaw'])
 
-        sleep(5)
+        sleep(cfg.environmental_interval)
 
 
 if __name__ == "__main__":

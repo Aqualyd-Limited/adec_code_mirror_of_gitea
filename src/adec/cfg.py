@@ -28,6 +28,9 @@ nortek_ip = ''  # will cause a search for norteks on the local network
 # calculate average current over this many ADCP pings
 current_average_over = 15
 
+# How often to measure the internal environmental sensors
+environmental_interval = 5  # [s]
+
 # Make the various directories, if not already done.
 os.makedirs(logDirectory, exist_ok=True)
 os.makedirs(dbDirectory, exist_ok=True)
