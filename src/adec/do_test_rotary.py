@@ -1,0 +1,37 @@
+
+
+import rotary
+from time import sleep
+
+import lib8relind
+
+# rotary actuators are relays 8 (rot 1) and 7 (rot 2)
+lib8relind.set(4, 8, 1)
+sleep(0.5)
+
+#rot = rotary.Rotary('/dev/ttySC0')
+rot = rotary.Rotary('/dev/ttyUSB0')
+
+rot.open()
+
+rot.enable()
+
+info = rot.system_info()
+target_angle = info.total_degrees + 360.
+
+print(f'Target angle is  {target_angle:.1f}')
+
+rot.goto_angle(target_angle)
+
+while abs(info.total_degrees - target_angle) > 2:
+	info = rot.system_info()
+	print(f'Actual angle is  {info.total_degrees:.1f}')
+	sleep(1)
+
+info = rot.system_info()
+print(f'Actual angle is  {info.total_degrees:.1f}')
+
+
+rot.disable()
+
+rot.close()
