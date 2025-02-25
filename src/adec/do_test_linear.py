@@ -9,7 +9,7 @@ import utils
 import SM16relind
 
 # Turn on 48V power supply
-rel.set(16, 1)
+# rel.set(16, 1)
 
 # Turn on motor drivers
 rel = SM16relind.SM16relind(0)
