@@ -36,9 +36,11 @@ def main():
 
         # v = ina.voltage()
         # i = ina.current()
+        v = 0.0
+        i = 0.0
 
         logging.info('Stored data to database')
-        utils.db.add_environment_data(t, v, i, h, p, o['pitch'], o['roll'], o['yaw'])
+        utils.db.add_environment_data(v, i, t, h, p, o['pitch'], o['roll'], o['yaw'])
 
         sleep(cfg.environmental_interval)
 
