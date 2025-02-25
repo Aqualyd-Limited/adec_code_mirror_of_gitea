@@ -166,9 +166,10 @@ class database:
         with self.db:
             self.db.execute('INSERT INTO ping_metadata VALUES(?,?,?,?,?,?,?)', data)
 
-    def add_ct_data(self, datetime, temperature, salinity):
+    def add_ct_data(self, temperature, salinity):
         """Add CT data."""
-        data = (datetime, temperature, salinity)
+        dt = get_iso8601_now()
+        data = (dt, temperature, salinity)
         with self.db:
             self.db.execute('INSERT INTO ct VALUES(?,?,?)', data)
 
@@ -206,7 +207,7 @@ class database:
         dt = get_iso8601_now()
         data = (dt, voltage, current, temperature, humidity, pressure, pitch, roll, heading)
         with self.db:
-            self.db.execute('INSERT INTO environment VALUES(?,??,?,?,?,?,?,?)', data)
+            self.db.execute('INSERT INTO environment VALUES(?,?,?,?,?,?,?,?,?)', data)
 
     def close(self):
         """Close the connection."""
