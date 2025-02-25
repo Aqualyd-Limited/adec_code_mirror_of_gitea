@@ -8,6 +8,8 @@ import utils
 import cfg
 import string
 import lib16univin
+import logging
+
 
 
 def stm_ascii_only(text):
@@ -38,12 +40,12 @@ class STFMotor:
         if local_port is None:
             ll = re.match(r'(.*)\.(.*)\.(.*)\.(.*)', ip)
             port_offset = ll.group(4)
-            logging.info("port offset %s", port_offset)
+            logging.debug("port offset %s", port_offset)
             self.local_port = 15000 + int(port_offset)
         else:
             self.local_port = local_port
 
-        logging.info("Initing Stm: IP=%s local UDP port = %d", ip, self.local_port)
+        logging.debug("Initing Stm: IP=%s local UDP port = %d", ip, self.local_port)
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         if self.sock is None:
             raise RuntimeError("Unable to create new UDP socket")
@@ -53,26 +55,27 @@ class STFMotor:
         self.sock.settimeout(self.default_socket_timeout)
 
         mv = self.get_model_revision()
-        logging.info("Model Revision is %s", mv)
+        logging.debug("Model Revision is %s", mv)
 
         rv = self.get_revision_level()
-        logging.info("Revision Level is %d", rv)
+        logging.debug("Revision Level is %d", rv)
         
         # Setup ADC for the potentiometer in the linear actuator
-        self.pot = lib16univin.SM16univin()
+        self.pot = lib16univin.SM16univin(2)
         self.adc_channel = adc_channel
-        self.stoke = 0.2  # [m]
+        self.stroke = 0.2  # [m]
 
     def ip_addr(self):  # noqa: D102
         return self.ip
 
-    def get_true_position(num_readings=10) -> float:
+    def get_true_position(self, num_readings=10) -> float:
         """Get true actuator position from potentiometer."""
         # Read ADC, taking multiple samples and averaging
         wiperV = 0.0
         for _ in range(num_readings):
             wiperV += self.pot.get_u_in(self.adc_channel)  # [V]
-        wuperV /= num_readings
+        wiperV /= num_readings
+        logging.debug('Wiper voltage is %.2f V', wiperV)
         # Convert to physical units
         maxV = 5.1  # [V] ###  Need to calibrate this
         position = self.stroke * wiperV / maxV  # [m]
@@ -266,19 +269,19 @@ class STFMotor:
                 data = ""
                 data, _ = self.sock.recvfrom(1024)
                 data = data.strip()
-                logging.info("Purged a packet from the RX socket: %s:%s", self.ip, data)
+                logging.debug("Purged a packet from the RX socket: %s:%s", self.ip, data)
 
                 if data.find("%") != -1:
-                    logging.info("Got a percent...")
+                    logging.debug("Got a percent...")
                     got_percent = True
                     break
             except socket.error:
-                logging.info("Timeout while purging RX socket, good...")
+                logging.debug("Timeout while purging RX socket, good...")
                 break
 
         self.sock.settimeout(self.default_socket_timeout)
 
-        logging.info("Got percent = %s", got_percent)
+        logging.debug("Got percent = %s", got_percent)
         return got_percent
 
     def scl_send_command(self, cmd, cmd_type='executed'):
@@ -292,7 +295,7 @@ class STFMotor:
         command = struct.pack(pack_data, 0, 7, cmd.encode('ASCII'), '\r'.encode('ASCII'))
 
         send_time = time.process_time()
-        logging.info(("%s: UDP target IP:%s UDP target port:%s CMD:%s",
+        logging.debug("%s: UDP target IP:%s UDP target port:%s CMD:%s",
                         str(send_time), self.ip, self.port, cmd)
 
         if not self.sock.sendto(command, (self.ip, self.port)):
@@ -342,6 +345,6 @@ class STFMotor:
 
                 logging.debug("Data parsed is %s", str(data))
 
-        logging.info("%f: %f: Return data is '%s'", time.process_time(), cmd_time,
+        logging.debug("%f: %f: Return data is '%s'", time.process_time(), cmd_time,
                        stm_ascii_only(str(data)))
         return data
