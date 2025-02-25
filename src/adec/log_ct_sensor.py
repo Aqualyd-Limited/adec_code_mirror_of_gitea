@@ -2,7 +2,6 @@ import sys
 import signal
 import serial
 from collections import namedtuple
-from datetime import datetime, timezone
 import utils
 import cfg
 import logging
@@ -38,7 +37,7 @@ def main():
 
     start()
 
-    with serial.Serial('/dev/ttyUSB0', baudrate=9600, xonxoff=True) as ser:
+    with serial.Serial('/dev/ttySC3', baudrate=9600, xonxoff=True) as ser:
         # Add a status message to database that logging has started
         logging.info('Connected to %s port', ser.name)
         while True:
@@ -54,12 +53,10 @@ def main():
                     logging.warning('Invalid data received: "%s"', m)
                     continue
 
-                timestamp = datetime.now(timezone.utc).isoformat(sep=' ')
-
                 logging.info('Data received')
                 logging.debug('Received data: "%s"', line)
 
-                utils.db.add_ct_data(timestamp, m.temperature, m.conductivity)
+                utils.db.add_ct_data(m.temperature, m.conductivity)
                 logging.info('Stored to database')
             else:
                 logging.warning('Received unexpected data: "%s"', line)
