@@ -4,8 +4,10 @@ import socket
 import struct
 import time
 import re
-import logging
+import utils
+import cfg
 import string
+import lib16univin
 
 
 def stm_ascii_only(text):
@@ -20,6 +22,8 @@ def stm_ascii_only(text):
 class STFMotor:
     """Control a motor using an Applied Motion Products STP motor driver."""
 
+    utils.setupLogging(cfg.logDirectory, 'linear')
+    
     ip = ''
     port = 7775  # UDP port. The TCP port is 7776
     local_port = 15000
@@ -28,22 +32,18 @@ class STFMotor:
     mechanical_gearing = 1.0  # Used if there are gears attached to the motor
     default_socket_timeout = 5
 
-    def __init__(self, ip, local_port=None, logger=None):
-        if logger is None:
-            self._log = logging.getLogger()
-        else:
-            self._log = logger
+    def __init__(self, ip, adc_channel, local_port=None, logger=None):
 
         self.ip = ip
         if local_port is None:
             ll = re.match(r'(.*)\.(.*)\.(.*)\.(.*)', ip)
             port_offset = ll.group(4)
-            self._log.info("port offset %s", port_offset)
+            logging.info("port offset %s", port_offset)
             self.local_port = 15000 + int(port_offset)
         else:
             self.local_port = local_port
 
-        self._log.info("Initing Stm: IP=%s local UDP port = %d", ip, self.local_port)
+        logging.info("Initing Stm: IP=%s local UDP port = %d", ip, self.local_port)
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         if self.sock is None:
             raise RuntimeError("Unable to create new UDP socket")
@@ -53,26 +53,35 @@ class STFMotor:
         self.sock.settimeout(self.default_socket_timeout)
 
         mv = self.get_model_revision()
-        self._log.info("Model Revision is %s", mv)
+        logging.info("Model Revision is %s", mv)
 
         rv = self.get_revision_level()
-        self._log.info("Revision Level is %d", rv)
+        logging.info("Revision Level is %d", rv)
+        
+        # Setup ADC for the potentiometer in the linear actuator
+        self.pot = lib16univin.SM16univin()
+        self.adc_channel = adc_channel
+        self.stoke = 0.2  # [m]
 
     def ip_addr(self):  # noqa: D102
         return self.ip
 
-    def get_true_position():
-        """Get true position from potentiometer."""
-        # Read ADC
-
-        # Convert to extension
-        position = 0.0
+    def get_true_position(num_readings=10) -> float:
+        """Get true actuator position from potentiometer."""
+        # Read ADC, taking multiple samples and averaging
+        wiperV = 0.0
+        for _ in range(num_readings):
+            wiperV += self.pot.get_u_in(self.adc_channel)  # [V]
+        wuperV /= num_readings
+        # Convert to physical units
+        maxV = 5.1  # [V] ###  Need to calibrate this
+        position = self.stroke * wiperV / maxV  # [m]
 
         return position
 
     def setup_motor(self, accl_decl_rate=0.4, gearing=4000, jog_speed=0.4, velocity=0.4):
         """Set initial motor settings, gearing, modes and velocities."""
-        self._log.info("Setting up motor...")
+        logging.info("Setting up motor...")
         self.stop_jogging()
         self.set_electronic_gearing(gearing)
         # self.set_velocity_max(1.0)
@@ -83,7 +92,7 @@ class STFMotor:
         self.set_jog_decceleration_rate(accl_decl_rate)
         self.set_jog_acceleration_rate(accl_decl_rate)
         self.set_jog_speed(jog_speed)
-        self._log.info("Done Setting up motor...")
+        logging.info("Done Setting up motor...")
 
     def get_model_revision(self):  # noqa: D102
         s = self.scl_send_command("MV", 'none')
@@ -118,7 +127,7 @@ class STFMotor:
 
     def check_accl_range(self, rpsps):  # noqa: D102
         if (rpsps < 0.167 or rpsps > 5461.167):
-            self._log.error("ERROR: rpsps is out of range: %f", rpsps)
+            logging.error("ERROR: rpsps is out of range: %f", rpsps)
             raise ValueError("rpsps is out of range: " + str(rpsps))
 
     def set_acceleration_rate(self, rpsps):  # noqa: D102
@@ -257,19 +266,19 @@ class STFMotor:
                 data = ""
                 data, _ = self.sock.recvfrom(1024)
                 data = data.strip()
-                self._log.info("Purged a packet from the RX socket: %s:%s", self.ip, data)
+                logging.info("Purged a packet from the RX socket: %s:%s", self.ip, data)
 
                 if data.find("%") != -1:
-                    self._log.info("Got a percent...")
+                    logging.info("Got a percent...")
                     got_percent = True
                     break
             except socket.error:
-                self._log.info("Timeout while purging RX socket, good...")
+                logging.info("Timeout while purging RX socket, good...")
                 break
 
         self.sock.settimeout(self.default_socket_timeout)
 
-        self._log.info("Got percent = %s", got_percent)
+        logging.info("Got percent = %s", got_percent)
         return got_percent
 
     def scl_send_command(self, cmd, cmd_type='executed'):
@@ -283,9 +292,8 @@ class STFMotor:
         command = struct.pack(pack_data, 0, 7, cmd.encode('ASCII'), '\r'.encode('ASCII'))
 
         send_time = time.process_time()
-        self._log.info((str(send_time) + ": UDP target IP:", self.ip, "UDP target port:",
-                        self.port, " CMD:", cmd))
-        # print("Command:", command, ", Len = ", (str)(len(command)))
+        logging.info(("%s: UDP target IP:%s UDP target port:%s CMD:%s",
+                        str(send_time), self.ip, self.port, cmd)
 
         if not self.sock.sendto(command, (self.ip, self.port)):
             raise RuntimeError("Unable to send UDP command to motor")
@@ -298,12 +306,12 @@ class STFMotor:
 
         # for i in range(0,len(data)):
         #  print("data[",i,"]= '",data[i],"'")
-        self._log.debug("Raw data from datagram is %s", stm_ascii_only(data.rstrip()))
+        logging.debug("Raw data from datagram is %s", stm_ascii_only(data.rstrip()))
 
         # The ack for an executed command is a % and a buffered command is a asterix *
         if (cmd_type == 'executed' and data[2] != ord('%') and data[2] != ord('*')):
-            self._log.error("ERROR: received message: '%s'", data)
-            self._log.error("ERROR: received message: '%s', %s", data[1], cmd_type)
+            logging.error("ERROR: received message: '%s'", data)
+            logging.error("ERROR: received message: '%s', %s", data[1], cmd_type)
             raise RuntimeError("Did not get expected response from " + str(self.ip) + ", '" +
                                cmd_type + "' command '" + str(cmd) + "', Motor: '" +
                                str(data) + "'")
@@ -325,15 +333,15 @@ class STFMotor:
         if cmd_type == 'value_hex_signed':
             m = re.search(r'^.*=([0-9A-Z\.]+)$', data)
             if m:
-                # self._log.debug("Group is '" + str(m.group(1)) + "'")
+                logging.debug("Group is '%s'", str(m.group(1)))
 
                 data = int(m.group(1), 16)
 
                 if data > 0x7FFFFFFF:
                     data -= 0x100000000
 
-                # self._log.debug("Data parsed is " + str(data))
+                logging.debug("Data parsed is %s", str(data))
 
-        self._log.info("%f: %f: Return data is '%s'", time.process_time(), cmd_time,
+        logging.info("%f: %f: Return data is '%s'", time.process_time(), cmd_time,
                        stm_ascii_only(str(data)))
         return data
