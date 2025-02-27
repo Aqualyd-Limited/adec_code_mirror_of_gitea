@@ -4,7 +4,6 @@
 import sys
 import linear
 from time import sleep
-from utils import get_stf_ip
 import utils
 import SM16relind
 
@@ -19,13 +18,16 @@ rel.set(1, 1)
 rel.set(2, 1)
 rel.set(3, 1)
 
+# Controller id to ADC channel map
+ADC_channel = {1: 16, 2: 15, 3: 14}
+
 # Wait for motor drivers to start up and get IP address
 sleep(5)
 
-stf = get_stf_ip()  #  should find 3 devices
+stf = utils.get_stf_ip()  #  should find 3 devices
 act = {}
 for name, ip in stf.items():
-    act[name] = linear.STFMotor(ip, int(name))
+    act[name] = linear.STFMotor(ip, ADC_channel[int(name)])
 
 # Get data from all STFs
 for n, a in act.items():
