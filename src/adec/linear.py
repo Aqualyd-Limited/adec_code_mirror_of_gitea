@@ -10,6 +10,71 @@ import string
 import lib16univin
 import logging
 
+utils.setupLogging(cfg.logDirectory, 'linear')
+
+
+class Linear:
+    """Control a linear actuator using the STF motor controller."""
+
+    def __init__(self, ip, adc_channel):
+
+        self.max_extension = 8 * 0.0254  # [m] 8 inch actuator
+        self.distance_per_rev = 0.0625 * 0.0254  # [m/rev] 0.0625 inches per rev
+        self.steps_per_rev = 200  # [steps/rev] from motor specs
+        self.steps_per_m = self.steps_per_rev / self.distance_per_rev  # [steps/m]
+
+        logging.debug('Using %g motor steps per metre', self.steps_per_m)
+
+        # Setup ADC for the potentiometer in the linear actuator
+        self.pot = lib16univin.SM16univin(2)
+        self.adc_channel = adc_channel
+        self.stroke = 0.2  # [m]
+
+        self.a = STFMotor(ip, adc_channel)
+
+        self.a.setup_motor(velocity=1.0, accl_decl_rate=2, gearing=self.steps_per_rev)
+        self.a.set_motor_current_rated(4.0)
+
+    def enable(self):
+        self.a.set_motor_enable()
+
+    def disable(self):
+        self.a.set_motor_disable()
+
+    def stats(self):
+        vel = self.a.get_immediate_velocity_actual()
+        curr = self.a.get_immediate_current()  # [A]
+        return vel, curr
+
+    def extension(self, num_readings=10) -> float:
+        """Get true actuator position from potentiometer."""
+        # Read ADC, taking multiple samples and averaging
+        wiperV = 0.0
+        refV = 0.0
+        for _ in range(num_readings):
+            wiperV += self.pot.get_u_in(self.adc_channel)  # [V]
+            refV += self.pot.get_u_in(self.adc_ref_channel)  # [V]
+        wiperV /= num_readings
+        refV /= num_readings
+        logging.debug('Wiper voltage is %.2f V', wiperV)
+        logging.debug('Reference voltage is %.2f V', refV)
+
+        # Convert to physical units
+        position = self.stroke * wiperV / refV  # [m]
+
+        return position
+
+    def goto_extension(self, extension: float):
+
+        if extension < 0.0 or extension > self.max_extension:
+            logging.warning('Extension of %.1f m is outside allowed extensions', extension)
+            return
+
+        # This is the number of steps required from fully retracted
+        step_target = extension * self.steps_per_m
+
+        # Absolute position request
+        self.a.feed_to_position(step_target)
 
 
 def stm_ascii_only(text):
@@ -24,17 +89,15 @@ def stm_ascii_only(text):
 class STFMotor:
     """Control a motor using an Applied Motion Products STP motor driver."""
 
-    utils.setupLogging(cfg.logDirectory, 'linear')
-    
     ip = ''
     port = 7775  # UDP port. The TCP port is 7776
     local_port = 15000
     sock = None
-    motor_gearing = 400
+    motor_gearing = 200
     mechanical_gearing = 1.0  # Used if there are gears attached to the motor
     default_socket_timeout = 5
 
-    def __init__(self, ip, adc_channel, local_port=None, logger=None):
+    def __init__(self, ip, local_port=None, logger=None):
 
         self.ip = ip
         if local_port is None:
@@ -60,36 +123,10 @@ class STFMotor:
         rv = self.get_revision_level()
         logging.debug("Revision Level is %d", rv)
         
-        # Setup ADC for the potentiometer in the linear actuator
-        self.pot = lib16univin.SM16univin(2)
-        self.adc_channel = adc_channel
-        self.adc_ref_channel = 1
-        self.stroke = 0.2  # [m]
-
     def ip_addr(self):  # noqa: D102
         return self.ip
 
-    def get_true_position(self, num_readings=10) -> float:
-        """Get true actuator position from potentiometer."""
-        # Read ADC, taking multiple samples and averaging
-        wiperV = 0.0
-        refV = 0.0
-
-        for _ in range(num_readings):
-            wiperV += self.pot.get_u_in(self.adc_channel)  # [V]
-            refV += self.pot.get_u_in(self.adc_ref_channel)  # [V]
-        wiperV /= num_readings
-        refV /= num_readings
-        
-        logging.debug('Wiper voltage is %.2f V', wiperV)
-        logging.debug('Reference voltage is %.2f V', refV)
-
-        # Convert to physical units
-        position = self.stroke * wiperV / refV  # [m]
-
-        return position
-
-    def setup_motor(self, accl_decl_rate=0.4, gearing=4000, jog_speed=0.4, velocity=0.4):
+    def setup_motor(self, accl_decl_rate=0.4, gearing=200, jog_speed=0.4, velocity=0.4):
         """Set initial motor settings, gearing, modes and velocities."""
         logging.info("Setting up motor...")
         self.stop_jogging()
@@ -102,7 +139,6 @@ class STFMotor:
         self.set_jog_decceleration_rate(accl_decl_rate)
         self.set_jog_acceleration_rate(accl_decl_rate)
         self.set_jog_speed(jog_speed)
-        logging.info("Done Setting up motor...")
 
     def get_model_revision(self):  # noqa: D102
         s = self.scl_send_command("MV", 'none')
