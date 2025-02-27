@@ -31,6 +31,12 @@ current_average_over = 15
 # How often to measure the internal environmental sensors
 environmental_interval = 5  # [s]
 
+# Linear motor controller id to linear actuator potentiometer ADC channel
+linear_ADC_channel = {'1': 16, '2': 15, '3': 14}
+
+# ADC channel that measures the input voltage to the linear actuator potentiometers
+linear_ADC_ref_channel = 1
+
 # Make the various directories, if not already done.
 os.makedirs(logDirectory, exist_ok=True)
 os.makedirs(dbDirectory, exist_ok=True)

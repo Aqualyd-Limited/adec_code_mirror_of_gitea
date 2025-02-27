@@ -8,32 +8,62 @@ import utils
 import cfg
 import string
 import lib16univin
+import SM16relind
 import logging
 
+
 utils.setupLogging(cfg.logDirectory, 'linear')
+
+relay = SM16relind.SM16relind(0)
+
+
+def power_on(names: list):
+    for r in names:
+        relay.set(int(r), 1)
+    time.sleep(5)
+
+
+def power_off(names: list):
+    for r in names:
+        relay.set(int(r), 0)
 
 
 class Linear:
     """Control a linear actuator using the STF motor controller."""
 
-    def __init__(self, ip, adc_channel):
+    def __init__(self, name: str, ip: str):
 
         self.max_extension = 8 * 0.0254  # [m] 8 inch actuator
         self.distance_per_rev = 0.0625 * 0.0254  # [m/rev] 0.0625 inches per rev
         self.steps_per_rev = 200  # [steps/rev] from motor specs
         self.steps_per_m = self.steps_per_rev / self.distance_per_rev  # [steps/m]
+        self.stroke = 0.2  # [m]
+        self.ip = ip
+        self.name = name
+
+        self.relay = SM16relind.SM16relind(0)
 
         logging.debug('Using %g motor steps per metre', self.steps_per_m)
 
         # Setup ADC for the potentiometer in the linear actuator
         self.pot = lib16univin.SM16univin(2)
-        self.adc_channel = adc_channel
-        self.stroke = 0.2  # [m]
+        self.adc_channel = cfg.linear_ADC_channel[self.name]
+        self.adc_ref_channel = cfg.linear_ADC_ref_channel
 
-        self.a = STFMotor(ip, adc_channel)
+    def __repr__(self):
+        return f'Linear actuator {self.name} at IP address {self.ip}'
 
+    def connect(self):
+        """Connect to and configure the motor controller."""
+
+        self.a = STFMotor(self.ip)
         self.a.setup_motor(velocity=1.0, accl_decl_rate=2, gearing=self.steps_per_rev)
         self.a.set_motor_current_rated(4.0)
+
+        # Using the potentiometer calculate the position of the extension and set 
+        # the correct number of absolute steps in the motor controller.
+        abs_steps = int(round(self.a.at() * self.steps_per_m))  # [steps]
+        self.a.set_position(abs_steps)
 
     def enable(self):
         self.a.set_motor_enable()
@@ -41,16 +71,33 @@ class Linear:
     def disable(self):
         self.a.set_motor_disable()
 
-    def stats(self):
-        vel = self.a.get_immediate_velocity_actual()
-        curr = self.a.get_immediate_current()  # [A]
-        return vel, curr
+    def disconnect(self):
+        """Stop motor and close Ethernet connection to motor driver."""
 
-    def extension(self, num_readings=10) -> float:
-        """Get true actuator position from potentiometer."""
+        self.disable()
+        # TODO - set this up to be called when the instance is destroyed.
+        self.a.close()
+
+    def stats(self):
+        """Stats from the motor controller."""
+        vel = self.a.get_immediate_velocity_actual()  # [rev/minute]
+        curr = self.a.get_immediate_current()  # [A]
+        volt = self.a.get_immediate_voltage()  # [V]
+        temp = self.a.get_immediate_temperature()  # [V]
+        return vel, curr, volt, temp
+
+    def at(self, num_readings=10) -> float:
+        """Get absolute extension of actuator.
+
+        This can be called regardless of whether a connection has been made
+        to the motor controller.
+        
+        Returns extension [m]
+        """
         # Read ADC, taking multiple samples and averaging
         wiperV = 0.0
         refV = 0.0
+        # TODO: ADC works at 500 kHz max, so need to slow down this loop
         for _ in range(num_readings):
             wiperV += self.pot.get_u_in(self.adc_channel)  # [V]
             refV += self.pot.get_u_in(self.adc_ref_channel)  # [V]
@@ -64,8 +111,8 @@ class Linear:
 
         return position
 
-    def goto_extension(self, extension: float):
-
+    def goto(self, extension: float):
+        """Goto absolute actuator extension."""
         if extension < 0.0 or extension > self.max_extension:
             logging.warning('Extension of %.1f m is outside allowed extensions', extension)
             return
@@ -75,6 +122,8 @@ class Linear:
 
         # Absolute position request
         self.a.feed_to_position(step_target)
+        # TODO - consider monitoring the position and applying feedback. This will
+        # deal with the motor missing steps.
 
 
 def stm_ascii_only(text):
