@@ -63,6 +63,7 @@ class STFMotor:
         # Setup ADC for the potentiometer in the linear actuator
         self.pot = lib16univin.SM16univin(2)
         self.adc_channel = adc_channel
+        self.adc_ref_channel = 1
         self.stroke = 0.2  # [m]
 
     def ip_addr(self):  # noqa: D102
@@ -72,13 +73,19 @@ class STFMotor:
         """Get true actuator position from potentiometer."""
         # Read ADC, taking multiple samples and averaging
         wiperV = 0.0
+        refV = 0.0
+
         for _ in range(num_readings):
             wiperV += self.pot.get_u_in(self.adc_channel)  # [V]
+            refV += self.pot.get_u_in(self.adc_ref_channel)  # [V]
         wiperV /= num_readings
+        refV /= num_readings
+        
         logging.debug('Wiper voltage is %.2f V', wiperV)
+        logging.debug('Reference voltage is %.2f V', refV)
+
         # Convert to physical units
-        maxV = 5.1  # [V] ###  Need to calibrate this
-        position = self.stroke * wiperV / maxV  # [m]
+        position = self.stroke * wiperV / refV  # [m]
 
         return position
 
@@ -179,7 +186,7 @@ class STFMotor:
         self.scl_send_command("FL")
 
     def feed_to_position(self, steps):  # noqa: D102
-        self._log.info("Feeding to %d", steps)
+        logging.info("Feeding to %d", steps)
         self.move_distance(steps)
         self.scl_send_command("FP")
 
