@@ -12,7 +12,7 @@ import SM16relind
 import logging
 
 
-utils.setupLogging(cfg.logDirectory, 'linear')
+utils.setupLogging(cfg.logDirectory, 'linear', level=logging.DEBUG)
 
 relay = SM16relind.SM16relind(0)
 
@@ -41,8 +41,8 @@ class Linear:
 
         # These are the calibrated ratios of potV/refV at min and max actuator
         # extension
-        self.pot_ratio_min = 0.0
-        self.pot_ratio_max = 1.0
+        self.pot_ratio_min = 0.0382
+        self.pot_ratio_max = 0.9828
 
         self.relay = SM16relind.SM16relind(0)
 
@@ -65,8 +65,8 @@ class Linear:
 
         # Using the potentiometer calculate the position of the extension and set
         # the correct number of absolute steps in the motor controller.
-        abs_steps = int(round(self.a.at() * self.steps_per_m))  # [steps]
-        logging.debug('Actuator is at absolute position of %.1f mm', self.a.at()*1e3)
+        abs_steps = int(round(self.at() * self.steps_per_m))  # [steps]
+        logging.debug('Actuator is at absolute position of %.1f mm', self.at()*1e3)
         self.a.set_position(abs_steps)
         logging.debug('Set controller current step value to %d', abs_steps) 
 
@@ -81,6 +81,21 @@ class Linear:
 
         self.disable()
         self.a.close()
+
+    def halt(self):
+        """Stop immediately and clear command queue."""
+        self.a.stop_and_kill()
+
+    def enabled(self):
+        """Is the controller enabled?"""
+        s = self.a.get_request_status()
+        if 'D' in s:
+            return False
+
+        if 'R' in s:
+            return True
+
+        return None
 
     def stats(self) -> tuple[float]:
         """Stats from the motor controller."""
@@ -123,7 +138,7 @@ class Linear:
             return
 
         # This is the number of steps required from fully retracted
-        step_target = extension * self.steps_per_m
+        step_target = int(round(extension * self.steps_per_m))
 
         logging.debug('Going to extension of %.1f mm', extension*1e3)
         logging.debug('This is absolute steps of %d', step_target)
