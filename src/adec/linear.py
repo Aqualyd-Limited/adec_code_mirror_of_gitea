@@ -20,7 +20,6 @@ relay = SM16relind.SM16relind(0)
 def power_on(names: list):
     for r in names:
         relay.set(int(r), 1)
-    time.sleep(5)
 
 
 def power_off(names: list):
@@ -33,13 +32,17 @@ class Linear:
 
     def __init__(self, name: str, ip: str):
 
-        self.max_extension = 8 * 0.0254  # [m] 8 inch actuator
         self.distance_per_rev = 0.0625 * 0.0254  # [m/rev] 0.0625 inches per rev
         self.steps_per_rev = 200  # [steps/rev] from motor specs
         self.steps_per_m = self.steps_per_rev / self.distance_per_rev  # [steps/m]
-        self.stroke = 0.2  # [m]
+        self.stroke = 8 * 0.0254  # [m] 8 inch actuator
         self.ip = ip
         self.name = name
+
+        # These are the calibrated ratios of potV/refV at min and max actuator
+        # extension
+        self.pot_ratio_min = 0.0
+        self.pot_ratio_max = 1.0
 
         self.relay = SM16relind.SM16relind(0)
 
@@ -50,7 +53,7 @@ class Linear:
         self.adc_channel = cfg.linear_ADC_channel[self.name]
         self.adc_ref_channel = cfg.linear_ADC_ref_channel
 
-    def __repr__(self):
+    def __str__(self):
         return f'Linear actuator {self.name} at IP address {self.ip}'
 
     def connect(self):
@@ -60,10 +63,12 @@ class Linear:
         self.a.setup_motor(velocity=1.0, accl_decl_rate=2, gearing=self.steps_per_rev)
         self.a.set_motor_current_rated(4.0)
 
-        # Using the potentiometer calculate the position of the extension and set 
+        # Using the potentiometer calculate the position of the extension and set
         # the correct number of absolute steps in the motor controller.
         abs_steps = int(round(self.a.at() * self.steps_per_m))  # [steps]
+        logging.debug('Actuator is at absolute position of %.1f mm', self.a.at()*1e3)
         self.a.set_position(abs_steps)
+        logging.debug('Set controller current step value to %d', abs_steps) 
 
     def enable(self):
         self.a.set_motor_enable()
@@ -75,10 +80,9 @@ class Linear:
         """Stop motor and close Ethernet connection to motor driver."""
 
         self.disable()
-        # TODO - set this up to be called when the instance is destroyed.
         self.a.close()
 
-    def stats(self):
+    def stats(self) -> tuple[float]:
         """Stats from the motor controller."""
         vel = self.a.get_immediate_velocity_actual()  # [rev/minute]
         curr = self.a.get_immediate_current()  # [A]
@@ -86,40 +90,43 @@ class Linear:
         temp = self.a.get_immediate_temperature()  # [V]
         return vel, curr, volt, temp
 
-    def at(self, num_readings=10) -> float:
+    def at(self, num_readings: int = 10) -> float:
         """Get absolute extension of actuator.
 
         This can be called regardless of whether a connection has been made
         to the motor controller.
-        
+
         Returns extension [m]
         """
-        # Read ADC, taking multiple samples and averaging
+        # Read ADC, take multiple samples and average
         wiperV = 0.0
         refV = 0.0
-        # TODO: ADC works at 500 kHz max, so need to slow down this loop
         for _ in range(num_readings):
             wiperV += self.pot.get_u_in(self.adc_channel)  # [V]
             refV += self.pot.get_u_in(self.adc_ref_channel)  # [V]
+            time.sleep(0.004)  # = 1/250 to go slower than the ADC sample rate
         wiperV /= num_readings
         refV /= num_readings
         logging.debug('Wiper voltage is %.2f V', wiperV)
         logging.debug('Reference voltage is %.2f V', refV)
 
-        # Convert to physical units
-        position = self.stroke * wiperV / refV  # [m]
+        # Calculate actuator extension in physical units
+        position = ((wiperV/refV) - self.pot_ratio_min)\
+            / (self.pot_ratio_max - self.pot_ratio_min) * self.stroke  # [m]
 
         return position
 
     def goto(self, extension: float):
         """Goto absolute actuator extension."""
-        if extension < 0.0 or extension > self.max_extension:
+        if extension < 0.0 or extension > self.stroke:
             logging.warning('Extension of %.1f m is outside allowed extensions', extension)
             return
 
         # This is the number of steps required from fully retracted
         step_target = extension * self.steps_per_m
 
+        logging.debug('Going to extension of %.1f mm', extension*1e3)
+        logging.debug('This is absolute steps of %d', step_target)
         # Absolute position request
         self.a.feed_to_position(step_target)
         # TODO - consider monitoring the position and applying feedback. This will
