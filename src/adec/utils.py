@@ -12,6 +12,15 @@ import requests
 import time
 import shlex
 from subprocess import Popen, PIPE
+import lib8relind
+
+
+def modem_power(state: bool):
+    """Switch appropriate relay.
+    
+    Use True or 1 to turn on, False or 0 to turn off.
+    """
+    lib8relind.set(4, 6, state)
 
 
 def get_ip_mac():
