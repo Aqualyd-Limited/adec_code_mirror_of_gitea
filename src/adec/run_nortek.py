@@ -9,10 +9,12 @@ import csv
 import cfg  # gets us db and file paths
 import utils
 import nortek_comms
+import sqlite3 
 
 global n  # the Nortek communication class instance
 global echodata_f  # writes echo data to a file
 
+db = sqlite3.connect(cfg.db_file) 
 
 def main():
     """Run the Nortek Signature100."""
@@ -51,7 +53,7 @@ def main():
     global n
     n = nortek_comms.nortekComms(ipaddr, cfg.nortek_port)
     sleep(0.5)
-    utils.db.add_status_data(f'Connected to Nortek with serial {n.serial}')
+    db.add_status_data(f'Connected to Nortek with serial {n.serial}')
 
     # Start the process of configuring it and starting to ping
     # force to the command state just to be sure
@@ -83,7 +85,7 @@ def main():
 
     avg_cur = utils.average_currents(cfg.current_average_over)
 
-    utils.db.add_status_data('Started pinging')
+    db.add_status_data('Started pinging')
 
     # receive data
     while True:
@@ -114,7 +116,7 @@ def main():
                             record = r[2]
                             logging.info('Received echodata for {:.0f} kHz'.
                                          format(record.frequency))
-                            utils.db.add_ping_metadata(record)
+                            db.add_ping_metadata(record)
                             # write r[3] to a txt file
                             h = [*[utils.make_iso8601(record), record.frequency,
                                    record.serial_number], *r[3]]
@@ -131,7 +133,7 @@ def main():
                                 vel_north = cur[-1, 1]
                                 vel_up1 = cur[-1, 2]
                                 vel_up2 = cur[-1, 3]
-                                utils.db.add_current_data(record, depth, vel_east,
+                                db.add_current_data(record, depth, vel_east,
                                                           vel_north, vel_up1, vel_up2)
                         case _:
                             logging.info('Unexpected message type '
@@ -162,7 +164,7 @@ def finish():
     sleep(0.5)
     n.recv()  # should be a 3 line response
 
-    utils.db.add_status_data('Stopped pinging')
+    db.add_status_data('Stopped pinging')
 
     logging.info('Closing network connection to Nortek')
     n.close()
@@ -171,7 +173,7 @@ def finish():
     echodata_f.close()
 
     logging.info('Closing database connection')
-    utils.db.close()
+    db.close()
 
     sys.exit(0)
 
@@ -185,6 +187,6 @@ if __name__ == "__main__":
     logging.info('Closing network connection to Nortek')
     n.close()
 
-    utils.db.close()
+    db.close()
 
     sys.exit(0)

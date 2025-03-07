@@ -1,6 +1,6 @@
-import sys
-import signal
+import traceback
 import serial
+import sqlite3
 from collections import namedtuple
 import utils
 import cfg
@@ -11,66 +11,72 @@ ct_measurement = namedtuple('ct_measurement', ['model', 'serial', 'conductivity'
                          'conductance', 'rawcond0', 'zamp', 'exrawtemp', 'inrawtemp',
                          'usedrange'])
 
-def signal_handler(sig, fname):
-    """Catch signals."""
-    logging.info('Caught signal to end')
-    finish()
-    sys.exit(0)
-
-def finish():
-    logging.info('Turning off CT sensor')
-    rel = SM16relind.SM16relind(0)
-    rel.set(5, 0)
-    logging.info('Closing database connection')
-    utils.db.close()
-
-def start():
-    logging.info('Turning on CT sensor')
-    rel = SM16relind.SM16relind(0)
-    rel.set(5, 1)
-
-
 # TODO
 # Make serial port and baudrate configurable
 
-def main():
+db = None
+ser = None
 
-    start()
+def run():
+    while True:
+        line = ser.readline().decode('ASCII').strip(' !%')
 
-    with serial.Serial('/dev/ttySC3', baudrate=9600, xonxoff=True) as ser:
-        # Add a status message to database that logging has started
-        logging.info('Connected to %s port', ser.name)
-        while True:
-            line = ser.readline().decode('ASCII').strip(' !%')
+        if line.startswith('MEASUREMENT'):
+            p = line.split()
+            try:
+                m = ct_measurement(int(p[1]), int(p[2]), float(p[4]), float(p[6]), float(p[8]),
+                                    float(p[10]), float(p[12]), float(p[14]), float(p[16]),
+                                    int(p[18]))
+            except ValueError:
+                logging.warning('Invalid data received: "%s"', m)
+                continue
 
-            if line.startswith('MEASUREMENT'):
-                p = line.split()
-                try:
-                    m = ct_measurement(int(p[1]), int(p[2]), float(p[4]), float(p[6]), float(p[8]),
-                                       float(p[10]), float(p[12]), float(p[14]), float(p[16]),
-                                       int(p[18]))
-                except ValueError:
-                    logging.warning('Invalid data received: "%s"', m)
-                    continue
+            logging.info('Data received')
+            logging.debug('Received data: "%s"', line)
 
-                logging.info('Data received')
-                logging.debug('Received data: "%s"', line)
+            logging.info('Storing to database')
+            utils.db.add_ct_data(m.temperature, m.conductivity)
+        else:
+            logging.warning('Received unexpected data: "%s"', line)
 
-                utils.db.add_ct_data(m.temperature, m.conductivity)
-                logging.info('Stored to database')
-            else:
-                logging.warning('Received unexpected data: "%s"', line)
 
-    finish()
+def cleanup():
+    if db:
+        logging.info('Closing database connection')
+        db.close()
+
+    if ser:
+        logging.info('Closing connection to ct sensor')
+        ser.close()
+
+    logging.info('Turning off CT sensor')
+    rel = SM16relind.SM16relind(0)
+    rel.set(5, 0)
+
+    logging.info('Ending ct program')
 
 if __name__ == "__main__":
 
-    try:
-        signal.signal(signal.SIGINT, signal_handler)
-        utils.setupLogging(cfg.logDirectory, 'CT')
-        main()
-    except Exception as e:
-        logging.info('Caught exception: "%s"', e)
+    utils.setupLogging(cfg.logDirectory, 'CT')
 
-    logging.info('Ending due to exception')
-    finish()
+    try:
+        logging.info('Starting ct program')
+
+        logging.info('Opening database')
+        db = sqlite3.connect(cfg.db_file)
+
+        logging.info('Turning on CT sensor')
+        rel = SM16relind.SM16relind(0)
+        rel.set(5, 1)
+
+        logging.info('Connecting to CT sensor on port %s', ser.name)
+        ser = serial.Serial(cfg.ct_port, baudrate=cfg.ct_baudrate, xonxoff=True)
+
+        run()
+    except KeyboardInterrupt:
+        logging.info('Caught keyboard interrupt')
+    except Exception as err:
+        tb = traceback.format_exception(err)
+        logging.error(''.join(tb).replace('\n', ' '))
+    finally:
+        cleanup()

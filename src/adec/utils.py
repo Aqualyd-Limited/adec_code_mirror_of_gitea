@@ -248,6 +248,3 @@ def setupLogging(log_dir, label, level=logging.INFO):
     logger.addHandler(console)
 
     logging.info('Log files are in ' + str(log_dir))
-
-
-db = database(cfg.db_file)

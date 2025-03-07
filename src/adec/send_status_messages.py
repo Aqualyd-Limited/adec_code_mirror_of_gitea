@@ -8,8 +8,8 @@ import utils
 import cfg
 import logging
 
-db = None
-ser = None
+db = None  # database connection
+ser = None  # serial port for modem
 
 def run():
     while True:
@@ -51,12 +51,12 @@ def run():
 
 def cleanup():
     if db:
+        logging.info('Closing database connection')
         db.close()
-        logging.info('Closed database')
 
     if ser:
+        logging.info('Closing connection to modem')
         ser.close()
-        logging.info('Closed connection to modem')
 
     logging.info('Turning off modem')
     utils.modem_power(0) 

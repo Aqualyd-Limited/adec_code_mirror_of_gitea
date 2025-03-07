@@ -33,6 +33,12 @@ linear_ADC_channel = {'1': 16, '2': 15, '3': 14}
 linear_ADC_ref_channel = 1
 
 #######################################
+# CT sensor
+
+ct_port = '/dev/ttySC3'  # RS232 comms
+ct_baudrate = 9600
+
+#######################################
 # Rotary actuators
 
 rotary_port1 = '/dev/ttySC0'  # RS232 comms

@@ -1,25 +1,17 @@
 """Log system information."""
 
+import sqlite3
 from time import sleep
-import sys
+import traceback
 import cfg
 import utils
 import logging
-import signal
 from sense_hat import SenseHat
 from ina260 import INA260
 
+db = None
 
-def signal_handler(sig, fname):
-    """Catch signals."""
-    logging.info('Caught signal to end')
-    finish()
-    sys.exit(0)
-
-def finish():
-    utils.db.close()
-
-def main():
+def run():
     logging.info('Configuring internal environmental sensors')
     sense = SenseHat()
     sense.set_imu_config(True, True, True)
@@ -37,22 +29,34 @@ def main():
         v = ina.voltage()
         i = ina.current()
 
-        logging.info('Stored data to database')
-        utils.db.add_environment_data(v, i, t, h, p, o['pitch'], o['roll'], o['yaw'])
+        logging.info('Storing data to database')
+        db.add_environment_data(v, i, t, h, p, o['pitch'], o['roll'], o['yaw'])
 
         sleep(cfg.environmental_interval)
+
+def cleanup():
+    if db:
+        logging.info('Closing database connection')
+        db.close()
 
 
 if __name__ == "__main__":
 
-    try:
-        signal.signal(signal.SIGINT, signal_handler)
-        utils.setupLogging(cfg.logDirectory, 'env')
-        main()
-    except Exception as e:
-        logging.info('Caught exception: "%s"', e)
+    utils.setupLogging(cfg.logDirectory, 'env')
 
-    logging.info('Ending due to exception')
-    finish()
+    try:
+        logging.info('Starting env program')
+
+        logging.info('Opening database')
+        db = sqlite3.connect(cfg.db_file)
+
+        run()
+    except KeyboardInterrupt:
+        logging.info('Caught keyboard interrupt')
+    except Exception as err:
+        tb = traceback.format_exception(err)
+        logging.error(''.join(tb).replace('\n', ' '))
+    finally:
+        cleanup()
 
 
