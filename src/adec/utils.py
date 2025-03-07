@@ -104,12 +104,13 @@ def make_iso8601(r):
     """Make ISO8601 timestring from Nortek date/time tuple."""
     dt = datetime(r.year, r.month, r.day, r.hour, r.minute, r.second, r.microseconds,
                   tzinfo=timezone.utc)
-    return dt.isoformat(sep=' ')
+    return dt.isoformat(sep=' ', timespec='milliseconds').replace('+00:00', 'Z')
 
 
 def get_iso8601_now():
     """Return time now in iso8601 format, UTC timezone."""
-    return datetime.now(timezone.utc).isoformat(sep=' ')
+    return datetime.now(timezone.utc)\
+            .isoformat(sep=' ',timespec='milliseconds').replace('+00:00', 'Z')
 
 
 class average_currents():
