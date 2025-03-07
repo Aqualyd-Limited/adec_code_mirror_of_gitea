@@ -1,42 +1,22 @@
 """Send status messages to the surface using the acoustic modem."""
 
-import sys
-import serial
-import signal
 from time import sleep
+import traceback
+import serial
 import sqlite3
-from contextlib import closing
 import utils
 import cfg
 import logging
 
+db = None
+ser = None
 
-def signal_handler(sig, fname):
-    """Catch signals."""
-    logging.info('Caught signal to exit')
-    sys.exit(0)
-
-
-def finish():
-    db.close()
-    logging.info('Closed database')
-    
-    ser.close()
-    logging.info('Closed connection to modem')
-    
-    utils.modem_power(0) 
-    logging.info('Turned off modem')
-    
-    logging.info('Ending status service')
-
-
-def main():
-
+def run():
     while True:
         # Get status info from the database
         for row in db.execute('SELECT datetime, current, temperature, humidity '
                               'FROM environment ORDER BY datetime DESC LIMIT 1'):
-            env_datetime = row[0]  # Use a shorter datetime format here!
+            env_datetime = row[0]
             env_current = row[1]
             env_temp = row[2]
             env_humidity = row[3]
@@ -54,7 +34,7 @@ def main():
 
         for row in db.execute('SELECT datetime, mode '
                               'FROM status ORDER BY datetime DESC LIMIT 1'):
-            adec_mode = row[1]  # convert to a number of each mode state
+            adec_mode = row[1]  # convert to a number for each mode state
 
         msg = f'{env_datetime},'\
               f'{env_current:.2f},{env_temp:.1f},{env_humidity:.0f},'\
@@ -69,27 +49,44 @@ def main():
 
         sleep(cfg.status_interval)
 
+def cleanup():
+    if db:
+        db.close()
+        logging.info('Closed database')
+
+    if ser:
+        ser.close()
+        logging.info('Closed connection to modem')
+
+    logging.info('Turning off modem')
+    utils.modem_power(0) 
+
+    logging.info('Ending status program')
+
+
 if __name__ == "__main__":
+
+    utils.setupLogging(cfg.logDirectory, 'status', level=logging.DEBUG)
+
     try:
-        utils.setupLogging(cfg.logDirectory, 'status', level=logging.DEBUG)
-        
-        logging.info('Starting status service')
-        
+        logging.info('Starting status program')
+
         logging.info('Turning on modem')
         utils.modem_power(1)  # turn on
         logging.info('Waiting for modem to power up')
-        sleep(10)  # Check if this is sufficient!
-        
+        sleep(10)  # TODO Check if this is sufficient!
+
+        logging.info('Connecting to acoustic modem on port %s', cfg.modem_port)
         ser = serial.Serial(port=cfg.modem_port, baudrate=9600)
-        logging.info('Connected to acoustic modem on port %s', cfg.modem_port)
 
+        logging.info('Opening database')
         db = sqlite3.connect(cfg.db_file)
-        logging.info('Opened database')
 
-        signal.signal(signal.SIGINT, signal_handler)
-
-        main()
-    except Exception as e:
-        logging.info('Caught exception: "%s"', e)
+        run()
+    except KeyboardInterrupt:
+        logging.info('Caught keyboard interrupt')
+    except Exception as err:
+        tb = traceback.format_exception(err)
+        logging.error(''.join(tb).replace('\n', ' '))
     finally:
-        finish()
+        cleanup()
