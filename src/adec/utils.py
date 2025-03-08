@@ -5,6 +5,7 @@ import sqlite3
 import logging
 import logging.handlers
 from datetime import datetime, timezone
+import numpy as np
 import cfg
 import os
 import socket
@@ -172,6 +173,28 @@ class database:
     def execute(self, sql, parameters):
         """Execute SQL queries."""
         return self.db.execute(sql, parameters)
+
+    def depth_now(self, max_age: float):
+        depths = []
+        for row in self.db.execute('SELECT depth FROM currents WHERE datetime - now() < duration ORDER BY datetime DESC LIMIT 1'):
+            depths.append(row[0])
+
+            if depths:
+                return depths[0]
+            else:
+                return None
+
+
+    def depth_stats(self, duration):
+        depths = []
+        for row in self.db.execute('SELECT depth FROM currents WHERE datetime-now() <= duration'):
+            depths.append(row[0])
+
+        if depths:
+            return np.mean(depths), np.std(depths)
+        else:
+            return None, None
+
 
     def add_ping_metadata(self, r):
         """Add ping metadata."""
