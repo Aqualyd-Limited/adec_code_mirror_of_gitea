@@ -66,6 +66,7 @@ class Winch:
 
 
 class ADEC_mode(Enum):
+    WAIT_FOR_DEPTH = 0  # no depth data, so do nothing
     WAIT_SHALLOW = 1  # waiting with sphere retracted
     WAIT_DEEP = 2  # waiting with sphere deployed
     CALIBRATE = 3  # doing a calibration
@@ -116,6 +117,7 @@ def run():
         depth_mean, depth_std = db.depth_stats(depth_over)
 
         if depth_mean is None:
+            mode = ADEC_mode.WAIT_FOR_DEPTH
             sleep(wait_shallow)
             continue
 
