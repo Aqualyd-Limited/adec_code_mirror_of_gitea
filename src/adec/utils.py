@@ -176,7 +176,9 @@ class database:
 
     def depth_now(self, max_age: float):
         depths = []
-        for row in self.db.execute('SELECT depth FROM currents WHERE datetime - now() < duration ORDER BY datetime DESC LIMIT 1'):
+        for row in self.db.execute("SELECT depth FROM currents WHERE "
+                                   "(julianday(datetime('now', 'subsec')) - julianday(datetime))*86400 < duration "
+                                   "ORDER BY datetime DESC LIMIT 1"):
             depths.append(row[0])
 
             if depths:
@@ -186,8 +188,13 @@ class database:
 
 
     def depth_stats(self, duration):
+        """
+        duration : float
+            Over duration seconds
+        """
         depths = []
-        for row in self.db.execute('SELECT depth FROM currents WHERE datetime-now() <= duration'):
+        for row in self.db.execute("SELECT depth FROM currents WHERE '"
+                                    "(julianday(datetime('now', 'subsec')) - julianday(datetime))*86400 <= duration"):
             depths.append(row[0])
 
         if depths:
