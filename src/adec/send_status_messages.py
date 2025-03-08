@@ -3,7 +3,6 @@
 from time import sleep
 import traceback
 import serial
-import sqlite3
 import utils
 import cfg
 import logging
@@ -80,7 +79,7 @@ if __name__ == "__main__":
         ser = serial.Serial(port=cfg.modem_port, baudrate=9600)
 
         logging.info('Opening database')
-        db = sqlite3.connect(cfg.db_file)
+        db = utils.database(cfg.db_file)
 
         run()
     except KeyboardInterrupt:

@@ -14,7 +14,7 @@ import sqlite3
 global n  # the Nortek communication class instance
 global echodata_f  # writes echo data to a file
 
-db = sqlite3.connect(cfg.db_file) 
+db = utils.database(cfg.db_file) 
 
 def main():
     """Run the Nortek Signature100."""

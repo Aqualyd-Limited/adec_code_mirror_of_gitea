@@ -1,6 +1,5 @@
 """Log system information."""
 
-import sqlite3
 from time import sleep
 import traceback
 import cfg
@@ -48,7 +47,7 @@ if __name__ == "__main__":
         logging.info('Starting env program')
 
         logging.info('Opening database')
-        db = sqlite3.connect(cfg.db_file)
+        db = utils.database(cfg.db_file)
 
         run()
     except KeyboardInterrupt:

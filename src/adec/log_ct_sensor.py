@@ -1,6 +1,5 @@
 import traceback
 import serial
-import sqlite3
 from collections import namedtuple
 import utils
 import cfg
@@ -35,7 +34,7 @@ def run():
             logging.debug('Received data: "%s"', line)
 
             logging.info('Storing to database')
-            utils.db.add_ct_data(m.temperature, m.conductivity)
+            db.add_ct_data(m.temperature, m.conductivity)
         else:
             logging.warning('Received unexpected data: "%s"', line)
 
@@ -63,7 +62,7 @@ if __name__ == "__main__":
         logging.info('Starting ct program')
 
         logging.info('Opening database')
-        db = sqlite3.connect(cfg.db_file)
+        db = utils.database(cfg.db_file)
 
         logging.info('Turning on CT sensor')
         rel = SM16relind.SM16relind(0)

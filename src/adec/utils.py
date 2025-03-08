@@ -169,6 +169,10 @@ class database:
                             '(datetime, voltage, current, temperature, humidity, '
                             'pressure, pitch, roll, heading)')
 
+    def execute(self, sql, parameters):
+        """Execute SQL queries."""
+        return self.db.execute(sql, parameters)
+
     def add_ping_metadata(self, r):
         """Add ping metadata."""
         dt = make_iso8601(r)
