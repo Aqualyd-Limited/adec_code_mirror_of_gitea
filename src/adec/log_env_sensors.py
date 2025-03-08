@@ -38,6 +38,8 @@ def cleanup():
         logging.info('Closing database connection')
         db.close()
 
+    logging.info('Ending env program')
+
 
 if __name__ == "__main__":
 

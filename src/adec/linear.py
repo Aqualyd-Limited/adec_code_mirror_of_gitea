@@ -12,10 +12,7 @@ import SM16relind
 import logging
 
 
-utils.setupLogging(cfg.logDirectory, 'linear', level=logging.DEBUG)
-
 relay = SM16relind.SM16relind(0)
-
 
 def power_on(names: list):
     for r in names:
