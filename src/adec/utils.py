@@ -170,7 +170,7 @@ class database:
                             '(datetime, voltage, current, temperature, humidity, '
                             'pressure, pitch, roll, heading)')
 
-    def execute(self, sql, parameters):
+    def execute(self, sql, parameters=()):
         """Execute SQL queries."""
         return self.db.execute(sql, parameters)
 
