@@ -68,7 +68,7 @@ if __name__ == "__main__":
         rel = SM16relind.SM16relind(0)
         rel.set(5, 1)
 
-        logging.info('Connecting to CT sensor on port %s', ser.name)
+        logging.info('Connecting to CT sensor on port %s', cfg.ct_port)
         ser = serial.Serial(cfg.ct_port, baudrate=cfg.ct_baudrate, xonxoff=True)
 
         run()
