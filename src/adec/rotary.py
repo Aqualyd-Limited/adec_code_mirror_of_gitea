@@ -57,7 +57,7 @@ table = [0x00, 0x07, 0x0E, 0x09, 0x1C, 0x1B, 0x12, 0x15, 0x38, 0x3F,
 class Rotary:
     """Implementation of parts of the 2G Engineering actuator API."""
 
-    def __init__(self, port: str):
+    def __init__(self, port: str, level=logging.INFO):
         self.port = port
         utils.setupLogging(cfg.logDirectory, 'rotary')
 

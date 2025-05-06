@@ -35,18 +35,22 @@ linear_ADC_ref_channel = 1
 #######################################
 # CT sensor
 
-ct_port = '/dev/ttySC3'  # RS232 comms
+# ct_port = '/dev/ttyUSB2'  # RS232 comms
+ct_port = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LF6Q7-if00-port0'
 ct_baudrate = 9600
 
 #######################################
 # Rotary actuators
 
-rotary_port1 = '/dev/ttySC0'  # RS232 comms
+# rotary_port1 = '/dev/ttyUSB0'  # RS232 comms
+rotary_port1 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LF3D6-if00-port0'
+rotary_port2 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LND01-if00-port0'
 
 #######################################
 # Acoustic modem
 
-modem_port = '/dev/ttySC5'  # RS422 comms
+# modem_port = '/dev/ttySC5'  # RS422 comms
+modem_port = '/dev/serial/by-id/ usb-FTDI_USB-RS422_Cable_FT875LU2-if00-port0'
 status_interval = 30  # [s] Time between sending of status messages over acoustic modem
 
 #######################################

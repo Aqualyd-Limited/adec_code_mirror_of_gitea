@@ -2,6 +2,8 @@
 
 import rotary
 from time import sleep
+import logging
+import cfg
 
 import lib8relind
 
@@ -9,8 +11,7 @@ import lib8relind
 lib8relind.set(4, 8, 1)
 sleep(0.5)
 
-#rot = rotary.Rotary('/dev/ttySC0')
-rot = rotary.Rotary('/dev/ttyUSB0')
+rot = rotary.Rotary(cfg.rotary_port1, level=logging.DEBUG)
 
 rot.open()
 
@@ -35,3 +36,5 @@ print(f'Actual angle is  {info.total_degrees:.1f}')
 rot.disable()
 
 rot.close()
+
+lib8relind.set(4, 8, 0)
