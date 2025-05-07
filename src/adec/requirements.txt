@@ -6,3 +6,5 @@ sense_hat
 numpy
 requests
 smbus
+gsw
+pyserial

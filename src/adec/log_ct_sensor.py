@@ -5,6 +5,7 @@ import utils
 import cfg
 import logging
 import SM16relind
+import gsw
 
 ct_measurement = namedtuple('ct_measurement', ['model', 'serial', 'conductivity', 'temperature',
                          'conductance', 'rawcond0', 'zamp', 'exrawtemp', 'inrawtemp',
@@ -38,8 +39,8 @@ def run():
             logging.debug('Received data: "%s"', line)
 
             logging.info('Storing to database')
-            # TODO - calculate the salinity
-            salinity = 0.0
+            # Assumes we're at the sea surface. 
+            salinity = gsw.conversions.SP_from_C(m.conductivity, m.temperature, 0.0)
             db.add_ct_data(m.temperature, m.conductivity, salinity)
         else:
             logging.warning('Received unexpected data: "%s"', line)
