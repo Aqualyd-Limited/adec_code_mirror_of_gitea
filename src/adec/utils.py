@@ -148,26 +148,27 @@ class database:
 
         with self.db:
             self.db.execute('CREATE TABLE IF NOT EXISTS ping_metadata '
-                            '(datetime, serial, freq, pitch, roll, heading, battery);')
+                            '(datetime PRIMARY KEY, serial, freq, pitch, roll, heading, battery);')
+            self.db.execute('')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS ct '
-                            '(datetime, temperature, salinity);')
+                            '(datetime PRIMARY KEY, temperature, conductivity, salinity);')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS status '
-                            '(datetime, mode);')
+                            '(datetime PRIMARY KEY, mode);')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS currents '
-                            '(datetime, serial, depth, vel_east, vel_north, vel_up1, vel_up2);')
+                            '(datetime PRIMARY KEY, serial, depth, vel_east, vel_north, vel_up1, vel_up2);')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS linear '
-                            '(datetime, id, temperature, voltage, current, position, status)')
+                            '(datetime PRIMARY KEY, id, temperature, voltage, current, position, status)')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS rotary '
-                            '(datetime, temperature1, temperature2, voltage, current, '
+                            '(datetime PRIMARY KEY, temperature1, temperature2, voltage, current, '
                             'position, status)')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS environment'
-                            '(datetime, voltage, current, temperature, humidity, '
+                            '(datetime PRIMARY KEY, voltage, current, temperature, humidity, '
                             'pressure, pitch, roll, heading)')
 
     def execute(self, sql, parameters=()):
@@ -210,12 +211,12 @@ class database:
         with self.db:
             self.db.execute('INSERT INTO ping_metadata VALUES(?,?,?,?,?,?,?)', data)
 
-    def add_ct_data(self, temperature, salinity):
+    def add_ct_data(self, temperature, conductivity, salinity):
         """Add CT data."""
         dt = get_iso8601_now()
-        data = (dt, temperature, salinity)
+        data = (dt, temperature, conductivity, salinity)
         with self.db:
-            self.db.execute('INSERT INTO ct VALUES(?,?,?)', data)
+            self.db.execute('INSERT INTO ct VALUES(?,?,?,?)', data)
 
     def add_status_data(self, mode):
         """Add status data."""

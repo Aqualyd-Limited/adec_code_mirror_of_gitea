@@ -18,7 +18,11 @@ ser = None
 
 def run():
     while True:
-        line = ser.readline().decode('ASCII').strip(' !%')
+        try:
+            line = ser.readline().decode('ASCII').strip(' !%')
+        except UnicodeDecodeError:
+            logging.info('Unicode decode error - ignoring')
+            continue
 
         if line.startswith('MEASUREMENT'):
             p = line.split()
@@ -34,7 +38,9 @@ def run():
             logging.debug('Received data: "%s"', line)
 
             logging.info('Storing to database')
-            db.add_ct_data(m.temperature, m.conductivity)
+            # TODO - calculate the salinity
+            salinity = 0.0
+            db.add_ct_data(m.temperature, m.conductivity, salinity)
         else:
             logging.warning('Received unexpected data: "%s"', line)
 
