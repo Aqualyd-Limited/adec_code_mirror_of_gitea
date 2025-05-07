@@ -59,7 +59,7 @@ class Rotary:
 
     def __init__(self, port: str, level=logging.INFO):
         self.port = port
-        utils.setupLogging(cfg.logDirectory, 'rotary')
+        utils.setupLogging(cfg.logDirectory, 'rotary', level=level)
 
     def open(self):
         """Open the serial port."""
@@ -90,7 +90,9 @@ class Rotary:
         """Enable the motor."""
         cmd = struct.pack('>cB', bytes('X', 'ASCII'), 1)
         logging.info('Enabling')
-        return self._send(cmd)
+        e = self._send(cmd)
+        sleep(0.5)  # otherwise system_info() returns fake data
+        return e
 
     def disable(self, on=True):
         """Disable the motor."""
