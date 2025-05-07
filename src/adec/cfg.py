@@ -50,7 +50,7 @@ rotary_port2 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LND01-if00-port0'
 # Acoustic modem
 
 # modem_port = '/dev/ttySC5'  # RS422 comms
-modem_port = '/dev/serial/by-id/ usb-FTDI_USB-RS422_Cable_FT875LU2-if00-port0'
+modem_port = '/dev/serial/by-id/usb-FTDI_USB-RS422_Cable_FT875LU2-if00-port0'
 status_interval = 30  # [s] Time between sending of status messages over acoustic modem
 
 #######################################

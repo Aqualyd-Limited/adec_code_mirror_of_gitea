@@ -12,7 +12,7 @@ lib8relind.set(4, 6, 1)
 import serial
 from time import sleep
 
-ser = serial.Serial('/dev/ttySC5', baudrate=9600)
+ser = serial.Serial(cfg.modem_port, baudrate=9600)
 
 ser.write('test!'.encode('ASCII'))
 
