@@ -1,7 +1,7 @@
 import tkinter as tk
 import sqlite3
 from tkinter import ttk
-from time import ctime
+import datetime as dt
 
 query_interval = 5000  # [ms]
 
@@ -23,7 +23,9 @@ def display_data():
         tree.delete(item)
 
     # Insert data into the treeview
-    tree.insert('', 'end', values=['Timestamp', ctime()])
+    t = dt.datetime.now().astimezone().strftime('%Y-%m-%d %H:%M:%S %Z')
+
+    tree.insert('', 'end', values=['Timestamp', t])
 
     for q in queries:
         # Execute a query to fetch data (replace with your actual query)
