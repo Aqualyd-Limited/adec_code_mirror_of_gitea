@@ -24,13 +24,30 @@ os.makedirs(dbDirectory, exist_ok=True)
 environmental_interval = 5  # [s]
 
 #######################################
-# Linear actuators
+# Linear actuators & transducer platform
 
 # Linear motor controller id to linear actuator potentiometer ADC channel
 linear_ADC_channel = {'1': 16, '2': 15, '3': 14}
 
 # ADC channel that measures the input voltage to the linear actuator potentiometers
 linear_ADC_ref_channel = 1
+
+# MAC addresses of the ADEC STF stepper motor controllers.
+stf_mac = ['68:27:19:ba:c0:77',
+           '68:27:19:ba:94:bb',
+           '68:27:19:ba:b1:cf']
+           
+# And matching names
+stf_label = ['3', '2', '1']
+
+# Individual actuator moves will timeout if they take longer than this
+move_timeout = 30  # [s]
+
+# Limits on platform position
+roll_limit = 15  # [deg]
+pitch_limit = 15  # [deg]
+height_limit_min = 0.0  # [m]
+height_limit_max = 0.3  # [m]
 
 #######################################
 # CT sensor

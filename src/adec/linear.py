@@ -17,6 +17,7 @@ relay = SM16relind.SM16relind(0)
 def power_on(names: list):
     for r in names:
         relay.set(int(r), 1)
+        time.sleep(0.5)
 
 
 def power_off(names: list):
@@ -35,6 +36,7 @@ class Linear:
         self.stroke = 8 * 0.0254  # [m] 8 inch actuator
         self.ip = ip
         self.name = name
+        self.a = None  # will be a STFMotor() instance
 
         # These are the calibrated ratios of potV/refV at min and max actuator
         # extension
@@ -43,10 +45,10 @@ class Linear:
 
         self.relay = SM16relind.SM16relind(0)
 
-        logging.debug('Using %g motor steps per metre', self.steps_per_m)
+        logging.debug('Using %g motor steps/m for actuator %s', self.steps_per_m, self.name)
 
         # Setup ADC for the potentiometer in the linear actuator
-        self.pot = lib16univin.SM16univin(2)
+        self.pot = lib16univin.SM16univin(stack=2)
         self.adc_channel = cfg.linear_ADC_channel[self.name]
         self.adc_ref_channel = cfg.linear_ADC_ref_channel
 
@@ -68,23 +70,30 @@ class Linear:
         logging.debug('Set controller current step value to %d', abs_steps) 
 
     def enable(self):
-        self.a.set_motor_enable()
+        if self.a:
+            self.a.set_motor_enable()
 
     def disable(self):
-        self.a.set_motor_disable()
+        if self.a:
+            self.a.set_motor_disable()
 
     def disconnect(self):
         """Stop motor and close Ethernet connection to motor driver."""
 
-        self.disable()
-        self.a.close()
+        if self.a:
+            self.disable()
+            self.a.close()
 
     def halt(self):
         """Stop immediately and clear command queue."""
-        self.a.stop_and_kill()
+        if self.a:
+            self.a.stop_and_kill()
 
     def enabled(self):
         """Is the controller enabled?"""
+        if not self.a:
+            return False
+
         s = self.a.get_request_status()
         if 'D' in s:
             return False
@@ -119,8 +128,8 @@ class Linear:
             time.sleep(0.004)  # = 1/250 to go slower than the ADC sample rate
         wiperV /= num_readings
         refV /= num_readings
-        logging.debug('Wiper voltage is %.2f V', wiperV)
-        logging.debug('Reference voltage is %.2f V', refV)
+        logging.debug('Actuator %s wiper voltage is %.2f V', self.name, wiperV)
+        logging.debug('Actuator %s reference voltage is %.2f V', self.name, refV)
 
         # Calculate actuator extension in physical units
         position = ((wiperV/refV) - self.pot_ratio_min)\
@@ -304,7 +313,8 @@ class STFMotor:
         self.scl_send_command("ME")
 
     def set_motor_disable(self):  # noqa: D102
-        self.scl_send_command("MD")
+        if self.sock:
+            self.scl_send_command("MD")
 
     def stop(self):  # noqa: D102
         self.scl_send_command("ST")

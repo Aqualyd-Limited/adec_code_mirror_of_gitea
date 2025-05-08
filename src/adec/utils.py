@@ -53,14 +53,7 @@ def get_ip_mac():
                     mac = ll[2]
                 devices[ipaddr] = mac
     return devices
-
-
-# MAC addresses of the ADEC STF stepper motor controllers.
-stf_mac = ['68:27:19:ba:c0:77',
-           '68:27:19:ba:94:bb',
-           '68:27:19:ba:b1:cf']
-stf_label = ['3', '2', '1']
-
+    
 
 def classify_ip_devices():
     """Work out what device each IP address is."""
@@ -81,8 +74,8 @@ def classify_ip_devices():
             pass
 
         # Is it a STF stepper motor controller?
-        if mac in stf_mac:
-            label = [ll for m, ll in zip(stf_mac, stf_label) if m == mac]
+        if mac in cfg.stf_mac:
+            label = [ll for m, ll in zip(cfg.stf_mac, cfg.stf_label) if m == mac]
             stf[label[0]] = ip
             continue
 
