@@ -60,15 +60,24 @@ class Rotary:
     def __init__(self, port: str, level=logging.INFO):
         self.port = port
         utils.setupLogging(cfg.logDirectory, 'rotary', level=level)
+        self.device = None
 
     def open(self):
         """Open the serial port."""
         self.device = serial.Serial(self.port, 115200, timeout=0.25)
         logging.info('Opened %s', self.port)
 
+    def is_open(self):
+        if self.device is None:
+            return False
+        else:
+            return self.device.is_open
+
     def close(self):
         """Close the serial port."""
-        self.device.close()
+        if self.device is not None:
+            self.device.close()
+        self.device = None
 
     def system_info(self):
         """Get the system info from the device."""
@@ -103,7 +112,7 @@ class Rotary:
     def goto_angle(self, angle: float):
         """Goto the specified angle."""
         cmd = struct.pack('>ci', bytes('S', 'ASCII'), int(angle*1000))
-        logging.info('Going to %f deg', angle)
+        logging.info('Going to %.1f deg', angle)
         return self._send(cmd)
 
     def _send(self, cmd: bytearray) -> bytearray:

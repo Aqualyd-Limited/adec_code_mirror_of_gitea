@@ -63,6 +63,8 @@ ct_baudrate = 9600
 rotary_port1 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LF3D6-if00-port0'
 rotary_port2 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LND01-if00-port0'
 
+rot_timeout = 600  # [s]
+
 #######################################
 # Acoustic modem
 
