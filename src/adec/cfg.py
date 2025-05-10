@@ -17,7 +17,14 @@ db_file = dbDirectory/'adec.db'  # sqlite3 database
 os.makedirs(logDirectory, exist_ok=True)
 os.makedirs(dbDirectory, exist_ok=True)
 
-#######################################
+######################################
+# Stack values for the SequentMicrosystems boards
+serial_ports_stack = 1
+universal_inputs_stack = 2
+solid_state_relays_stack = 0
+mechanical_relays_stack = 4
+
+######################################
 # Electronics cylinder internal sensors
 
 # How often to measure the internal environmental sensors
@@ -49,7 +56,8 @@ pitch_limit = 15  # [deg]
 height_limit_min = 0.0  # [m]
 height_limit_max = 0.3  # [m]
 
-linear_stack = 0  # hard-coded relay board ID
+linear_stack = solid_state_relays_stack
+linear_relays - [1, 2, 3]
 
 #######################################
 # CT sensor
@@ -58,7 +66,7 @@ linear_stack = 0  # hard-coded relay board ID
 ct_port = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LF6Q7-if00-port0'
 ct_baudrate = 9600
 
-ct_stack = 0  # hard-coded relay board ID
+ct_stack = solid_state_relays_stack
 ct_relay = 5
 
 #######################################
@@ -70,9 +78,9 @@ rotary_port2 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LND01-if00-port0'
 
 rot_timeout = 600  # [s]
 
-# rotary actuators are relays 8 (rot 1) and 7 (rot 2)
-r1_stack = 4  # hard-coded relay board ID
+r1_stack = mechanical_relays_stack
 r1_relay = 8
+r2_relay = 7
 
 #######################################
 # Acoustic modem
@@ -81,7 +89,7 @@ r1_relay = 8
 modem_port = '/dev/serial/by-id/usb-FTDI_USB-RS422_Cable_FT875LU2-if00-port0'
 status_interval = 30  # [s] Time between sending of status messages over acoustic modem
 
-modem_stack = 4  # hard-coded relay board ID
+modem_stack = mechanical_relays_stack
 modem_relay = 6
 
 #######################################
@@ -100,3 +108,6 @@ echo_file = logDirectory/'echodata.csv'  #
 
 # calculate average current over this many ADCP pings
 current_average_over = 15
+
+nortek_stack = mechanical_relays_stack
+nortek_relays = [1, 2, 3, 4]
