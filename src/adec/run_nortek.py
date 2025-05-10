@@ -9,12 +9,12 @@ import csv
 import cfg  # gets us db and file paths
 import utils
 import nortek_comms
-import sqlite3 
+import sqlite3
 
 global n  # the Nortek communication class instance
 global echodata_f  # writes echo data to a file
 
-db = utils.database(cfg.db_file) 
+db = utils.database(cfg.db_file)
 
 def main():
     """Run the Nortek Signature100."""
@@ -121,7 +121,7 @@ def main():
                             h = [*[utils.make_iso8601(record), record.frequency,
                                    record.serial_number], *r[3]]
                             echodata.writerow(h)
-                        case 0x16:  # velocty record
+                        case 0x16:  # velocity record
                             record = r[2]
                             logging.info('Received velocity data')
                             cur = avg_cur.add_currents(r[3])
