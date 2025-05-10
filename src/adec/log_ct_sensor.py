@@ -39,7 +39,7 @@ def run():
             logging.debug('Received data: "%s"', line)
 
             logging.info('Storing to database')
-            # Assumes we're at the sea surface. 
+            # Assumes we're at the sea surface.
             salinity = gsw.conversions.SP_from_C(m.conductivity, m.temperature, 0.0)
             db.add_ct_data(m.temperature, m.conductivity, salinity)
         else:
@@ -56,8 +56,8 @@ def cleanup():
         ser.close()
 
     logging.info('Turning off CT sensor')
-    rel = SM16relind.SM16relind(0)
-    rel.set(5, 0)
+    rel = SM16relind.SM16relind(cfg.ct_stack)
+    rel.set(cfg.ct_relay, 0)
 
     logging.info('Ending ct program')
 
@@ -72,8 +72,8 @@ if __name__ == "__main__":
         db = utils.database(cfg.db_file)
 
         logging.info('Turning on CT sensor')
-        rel = SM16relind.SM16relind(0)
-        rel.set(5, 1)
+        rel = SM16relind.SM16relind(cfg.ct_stack)
+        rel.set(cfg.ct_relay, 1)
 
         logging.info('Connecting to CT sensor on port %s', cfg.ct_port)
         ser = serial.Serial(cfg.ct_port, baudrate=cfg.ct_baudrate, xonxoff=True)

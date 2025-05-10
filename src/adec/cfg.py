@@ -18,7 +18,7 @@ os.makedirs(logDirectory, exist_ok=True)
 os.makedirs(dbDirectory, exist_ok=True)
 
 #######################################
-# Electronics cylinder internal sensors 
+# Electronics cylinder internal sensors
 
 # How often to measure the internal environmental sensors
 environmental_interval = 5  # [s]
@@ -36,7 +36,7 @@ linear_ADC_ref_channel = 1
 stf_mac = ['68:27:19:ba:c0:77',
            '68:27:19:ba:94:bb',
            '68:27:19:ba:b1:cf']
-           
+
 # And matching names
 stf_label = ['3', '2', '1']
 
@@ -49,12 +49,17 @@ pitch_limit = 15  # [deg]
 height_limit_min = 0.0  # [m]
 height_limit_max = 0.3  # [m]
 
+linear_stack = 0  # hard-coded relay board ID
+
 #######################################
 # CT sensor
 
 # ct_port = '/dev/ttyUSB2'  # RS232 comms
 ct_port = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LF6Q7-if00-port0'
 ct_baudrate = 9600
+
+ct_stack = 0  # hard-coded relay board ID
+ct_relay = 5
 
 #######################################
 # Rotary actuators
@@ -65,12 +70,19 @@ rotary_port2 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LND01-if00-port0'
 
 rot_timeout = 600  # [s]
 
+# rotary actuators are relays 8 (rot 1) and 7 (rot 2)
+r1_stack = 4  # hard-coded relay board ID
+r1_relay = 8
+
 #######################################
 # Acoustic modem
 
 # modem_port = '/dev/ttySC5'  # RS422 comms
 modem_port = '/dev/serial/by-id/usb-FTDI_USB-RS422_Cable_FT875LU2-if00-port0'
 status_interval = 30  # [s] Time between sending of status messages over acoustic modem
+
+modem_stack = 4  # hard-coded relay board ID
+modem_relay = 6
 
 #######################################
 # Nortek Signature100 echosounder
@@ -84,7 +96,7 @@ deploy_dir = projectDir/'ADEC-code'/'resources'
 deploy_file = deploy_dir/'AD2CP_100kHz_101610_calibrate_with_currents.deploy'
 
 # File that contains Signature100 backscatter data
-echo_file = logDirectory/'echodata.csv'  # 
+echo_file = logDirectory/'echodata.csv'  #
 
 # calculate average current over this many ADCP pings
 current_average_over = 15

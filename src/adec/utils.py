@@ -18,10 +18,10 @@ import lib8relind
 
 def modem_power(state: bool):
     """Switch appropriate relay.
-    
+
     Use True or 1 to turn on, False or 0 to turn off.
     """
-    lib8relind.set(4, 6, state)
+    lib8relind.set(cfg.modem_stack, cfg.modem_relay, state)
 
 
 def get_ip_mac():
@@ -53,7 +53,7 @@ def get_ip_mac():
                     mac = ll[2]
                 devices[ipaddr] = mac
     return devices
-    
+
 
 def classify_ip_devices():
     """Work out what device each IP address is."""
@@ -141,7 +141,8 @@ class database:
 
         with self.db:
             self.db.execute('CREATE TABLE IF NOT EXISTS ping_metadata '
-                            '(datetime PRIMARY KEY, serial, freq, pitch, roll, heading, battery);')
+                            '(datetime PRIMARY KEY, serial, freq, pressure, pitch, roll, '
+                            'heading, battery);')
             self.db.execute('')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS ct '
@@ -168,11 +169,12 @@ class database:
         """Execute SQL queries."""
         return self.db.execute(sql, parameters)
 
-    def depth_now(self, max_age: float):
+    def depth_now(self, duration):
         depths = []
-        for row in self.db.execute("SELECT depth FROM currents WHERE "
-                                   "(julianday(datetime('now', 'subsec')) - julianday(datetime))*86400 < duration "
-                                   "ORDER BY datetime DESC LIMIT 1"):
+        for row in self.db.execute(
+            "SELECT depth FROM currents WHERE "\
+            "(julianday(datetime('now')) - julianday(datetime))*86400 < ? "\
+            "ORDER BY datetime DESC LIMIT 1", (duration,)):
             depths.append(row[0])
 
             if depths:
@@ -187,8 +189,9 @@ class database:
             Over duration seconds
         """
         depths = []
-        for row in self.db.execute("SELECT depth FROM currents WHERE '"
-                                    "(julianday(datetime('now', 'subsec')) - julianday(datetime))*86400 <= duration"):
+        for row in self.db.execute(
+            "SELECT depth FROM currents WHERE "\
+            "(julianday(datetime('now')) - julianday(datetime))*86400 <= ?", (duration,)):
             depths.append(row[0])
 
         if depths:
@@ -200,9 +203,10 @@ class database:
     def add_ping_metadata(self, r):
         """Add ping metadata."""
         dt = make_iso8601(r)
-        data = (dt, r.serial_number, r.frequency, r.pitch, r.roll, r.heading, r.batt_voltage)
+        data = (dt, r.serial_number, r.frequency, r.pressure,
+                r.pitch, r.roll, r.heading, r.batt_voltage)
         with self.db:
-            self.db.execute('INSERT INTO ping_metadata VALUES(?,?,?,?,?,?,?)', data)
+            self.db.execute('INSERT INTO ping_metadata VALUES(?,?,?,?,?,?,?,?)', data)
 
     def add_ct_data(self, temperature, conductivity, salinity):
         """Add CT data."""
@@ -239,7 +243,7 @@ class database:
         with self.db:
             self.db.execute('INSERT INTO rotary VALUES(?,?,?,?,?,?,?)', data)
 
-    def add_environment_data(self, voltage, current, temperature, humidity, 
+    def add_environment_data(self, voltage, current, temperature, humidity,
                              pressure, pitch, roll, heading):
         """Add system information."""
         dt = get_iso8601_now()

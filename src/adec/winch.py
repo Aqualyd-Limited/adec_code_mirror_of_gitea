@@ -21,12 +21,12 @@ class Winch:
 
         logging.info('Deploying sphere')
         self._goto(500.0)
-        
+
         self.last_command = 'deploy'
 
         self._shutdown()
 
-        
+
     def retrieve(self):
 
         self._startup()
@@ -41,17 +41,17 @@ class Winch:
 
     def at(self):
         """Get the current rotation.
-        
+
         Needs to turn on the winch for this, but will return
         the winch to how it was before calling this function.
         """
 
         started = False
-        
+
         if not self.powered:
             self._startup()
             started = True
-            
+
         opened = False
         if not self.rot.is_open():
             self.rot.open()
@@ -66,18 +66,18 @@ class Winch:
 
         if opened:
             self.rot.close()
-            
+
         return angle
 
 
     def _goto(self, target):
 
         logging.info('Running winch to angle %.1f°', target)
-        
+
         if not self.rot.is_open():
             logging.warning('Serial port to winch is not open')
             return
-        
+
         self.rot.enable()
 
         self.rot.goto_angle(target)
@@ -87,7 +87,7 @@ class Winch:
         angle = self.rot.system_info().total_degrees
         logging.info('Winch starting angle is %.1f°', target)
         t = monotonic()
-        
+
         while abs(self.rot.system_info().total_degrees - target) > self.rot_tolerance:
             if (monotonic() - t) > cfg.rot_timeout:
                 logging.warning('Winch movement timed out')
@@ -98,27 +98,26 @@ class Winch:
                 logging.warning('Winch movement stopped unexpectantly')
                 self.rot.disable()
                 break
-                
+
             angle = self.rot.system_info().total_degrees
             logging.info('Winch at %.1f°', angle)
-            
+
             sleep(1.0)
 
         self.rot.disable()
 
-        logging.info('Winch stopped at angle %.1f', self.rot.system_info().total_degrees)            
+        logging.info('Winch stopped at angle %.1f', self.rot.system_info().total_degrees)
 
     def _startup(self):
 
         logging.info('Turning on the winch')
 
-        # rotary actuators are relays 8 (rot 1) and 7 (rot 2)
-        lib8relind.set(stack=4, relay=8, value=1)
+        lib8relind.set(stack=cfg.r1_stack, relay=cfg.r1_relay, value=1)
         self.powered = True
 
         # need to wait this time for the motor to power on.
         sleep(2.0)
-        
+
         self.rot.open()
 
 
@@ -130,7 +129,7 @@ class Winch:
         self.rot.close()
 
         sleep(1.0)
-        lib8relind.set(stack=4, relay=8, value=0)
+        lib8relind.set(stack=cfg.r1_stack, relay=cfg.r1_stack, value=0)
         self.powered = False
 
 

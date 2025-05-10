@@ -12,7 +12,7 @@ import SM16relind
 import logging
 
 
-relay = SM16relind.SM16relind(0)
+relay = SM16relind.SM16relind(cfg.linear_stack)
 
 def power_on(names: list):
     for r in names:
@@ -67,7 +67,7 @@ class Linear:
         abs_steps = int(round(self.at() * self.steps_per_m))  # [steps]
         logging.debug('Actuator is at absolute position of %.1f mm', self.at()*1e3)
         self.a.set_position(abs_steps)
-        logging.debug('Set controller current step value to %d', abs_steps) 
+        logging.debug('Set controller current step value to %d', abs_steps)
 
     def enable(self):
         if self.a:
@@ -199,7 +199,7 @@ class STFMotor:
 
         rv = self.get_revision_level()
         logging.debug("Revision Level is %d", rv)
-        
+
     def ip_addr(self):  # noqa: D102
         return self.ip
 
