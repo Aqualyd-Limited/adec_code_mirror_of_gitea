@@ -14,7 +14,7 @@ def run():
     logging.info('Configuring internal environmental sensors')
     sense = SenseHat()
     sense.set_imu_config(True, True, True)
-    
+
     ina = INA260()
     ina.reset_chip()
 
@@ -43,7 +43,7 @@ def cleanup():
 
 if __name__ == "__main__":
 
-    utils.setupLogging(cfg.logDirectory, 'env')
+    utils.setupLogging(cfg.logDirectory, 'env', level=logging.INFO)
 
     try:
         logging.info('Starting env program')

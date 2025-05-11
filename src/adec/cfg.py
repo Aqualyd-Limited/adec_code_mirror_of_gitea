@@ -57,7 +57,7 @@ height_limit_min = 0.0  # [m]
 height_limit_max = 0.3  # [m]
 
 linear_stack = solid_state_relays_stack
-linear_relays - [1, 2, 3]
+linear_relays = [1, 2, 3]
 
 #######################################
 # CT sensor

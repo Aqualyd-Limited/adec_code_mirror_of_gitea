@@ -12,7 +12,6 @@ class Platform():
     """Control the echosounder platform."""
 
     def __init__(self):
-        utils.setupLogging(cfg.logDirectory, 'platform', level=level)
 
         # Used when working out if an actuator has reached the
         # requested length

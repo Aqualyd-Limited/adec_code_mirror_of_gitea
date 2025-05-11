@@ -63,7 +63,7 @@ def cleanup():
 
 if __name__ == "__main__":
 
-    utils.setupLogging(cfg.logDirectory, 'CT')
+    utils.setupLogging(cfg.logDirectory, 'CT', logging.INFO)
 
     try:
         logging.info('Starting ct program')

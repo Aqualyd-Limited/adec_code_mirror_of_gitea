@@ -6,9 +6,9 @@ import numpy as np
 from time import sleep, monotonic
 import matplotlib.pyplot as plt
 
-utils.setupLogging(cfg.logDirectory, 'simulator', level=logging.INFO)
-
 def main(args):
+
+    utils.setupLogging(cfg.logDirectory, 'simulator', level=logging.INFO)
 
 
     # Simulator for ADEC depth

@@ -9,7 +9,6 @@ class Winch:
     """Control the sphere and weight winch."""
 
     def __init__(self, level=logging.DEBUG):
-        utils.setupLogging(cfg.logDirectory, 'winch', level=level)
         self.rot = rotary.Rotary(cfg.rotary_port1, level=logging.INFO)
         self.rot_tolerance = 5.0  # [deg]
         self.powered = False
