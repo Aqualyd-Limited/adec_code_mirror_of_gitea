@@ -19,7 +19,6 @@ db = utils.database(cfg.db_file)
 def main():
     """Run the Nortek Signature100."""
     signal.signal(signal.SIGINT, signal_handler)
-    utils.setupLogging(cfg.logDirectory, 'nortek')
 
     if cfg.nortek_ip == '':
         logging.info('Searching network for Norteks')
@@ -180,6 +179,7 @@ def finish():
 
 if __name__ == "__main__":
     try:
+        utils.setupLogging(cfg.logDirectory, 'nortek')
         main()
     except Exception as e:
         print(e)
