@@ -106,6 +106,17 @@ def get_iso8601_now():
     return datetime.now(timezone.utc)\
             .isoformat(sep=' ',timespec='milliseconds').replace('+00:00', 'Z')
 
+def pressure_to_depth(p:float, atm_p: float):
+    """Convert total pressure to depth
+    p : float
+        Signature100 measured pressure [hPa]
+    atm_p : float
+        Atmospheric pressure [hPa]
+    """
+
+    return (p + cfg.factory_pressure_offset - atm_p)*100\
+            / (cfg.seawater_density * cfg.gravity)
+
 
 class average_currents():
     """Calculate average currents."""
@@ -152,7 +163,7 @@ class database:
                             '(datetime PRIMARY KEY, mode);')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS currents '
-                            '(datetime PRIMARY KEY, serial, depth, vel_east, vel_north, vel_up1, vel_up2);')
+                            '(datetime PRIMARY KEY, serial, pressure, depth, vel_east, vel_north, vel_up1, vel_up2);')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS linear '
                             '(datetime PRIMARY KEY, id, temperature, voltage, current, position, status)')
@@ -169,13 +180,13 @@ class database:
         """Execute SQL queries."""
         return self.db.execute(sql, parameters)
 
-    def depth_now(self, duration):
+    def depth_now(self, duration, atm_pressure):
         depths = []
         for row in self.db.execute(
-            "SELECT depth FROM currents WHERE "\
+            "SELECT pressure FROM currents WHERE "\
             "(julianday(datetime('now')) - julianday(datetime))*86400 < ? "\
             "ORDER BY datetime DESC LIMIT 1", (duration,)):
-            depths.append(row[0])
+            depths.append(pressure_to_depth(row[0], atm_pressure))
 
             if depths:
                 return depths[0]
@@ -183,22 +194,21 @@ class database:
                 return None
 
 
-    def depth_stats(self, duration):
+    def depth_stats(self, duration, atm_pressure):
         """
         duration : float
             Over duration seconds
         """
         depths = []
         for row in self.db.execute(
-            "SELECT depth FROM currents WHERE "\
+            "SELECT pressure FROM currents WHERE "\
             "(julianday(datetime('now')) - julianday(datetime))*86400 <= ?", (duration,)):
-            depths.append(row[0])
+            depths.append(pressure_to_depth(row[0], atm_pressure))
 
         if depths:
             return np.mean(depths), np.std(depths)
         else:
             return None, None
-
 
     def add_ping_metadata(self, r):
         """Add ping metadata."""
@@ -224,9 +234,9 @@ class database:
     def add_current_data(self, r, depth, vel_east, vel_north, vel_up1, vel_up2):
         """Add current data."""
         dt = make_iso8601(r)
-        data = (dt, r.serial_number, depth, vel_east, vel_north, vel_up1, vel_up2)
+        data = (dt, r.serial_number, r.pressure, depth, vel_east, vel_north, vel_up1, vel_up2)
         with self.db:
-            self.db.execute('INSERT INTO currents VALUES(?,?,?,?,?,?,?)', data)
+            self.db.execute('INSERT INTO currents VALUES(?,?,?,?,?,?,?,?)', data)
 
     def add_linear_data(self, id, temperature, voltage, current, position, status):
         """Add linear actuator data."""

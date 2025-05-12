@@ -225,12 +225,12 @@ class nortekComms:
         d['microseconds'] *= 100  # [microseconds]
         d['speed_of_sound'] *= 0.1  # [m/s]
         d['temperature'] *= 0.01  # [degC]
-        d['pressure'] *= 0.001  # [dBar]
+        d['pressure'] *= 0.1  # [hPa]
         d['heading'] *= 0.01  # [deg]
-        d['pitch'] *= 0.01  # [deg
+        d['pitch'] *= 0.01  # [deg]
         d['roll'] *= 0.01  # [deg]
         d['cell_size'] *= 0.001  # [m]
-        d['batt_voltage'] *= 0.1  # [
+        d['batt_voltage'] *= 0.1  # [V]
         d['temp_press_sensor'] = d['temp_press_sensor']/5 - 4  # [degC]
         d['acc_x'] /= 16384  # [g]
         d['acc_y'] /= 16384  # [g]

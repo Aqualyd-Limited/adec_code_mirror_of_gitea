@@ -1,3 +1,4 @@
+from enum import Enum
 import logging
 import rotary
 from time import sleep, monotonic
@@ -8,35 +9,39 @@ import lib8relind
 class Winch:
     """Control the sphere and weight winch."""
 
-    def __init__(self, level=logging.DEBUG):
-        self.rot = rotary.Rotary(cfg.rotary_port1, level=logging.INFO)
+    class w_state(Enum):
+        STOWED = 1
+        DEPLOYED = 2
+        UNKNOWN = 3
+
+    def __init__(self):
+        self.rot = rotary.Rotary(cfg.rotary_port1)
         self.rot_tolerance = 5.0  # [deg]
         self.powered = False
-        self.last_command = ''
+        self.state = Winch.w_state.UNKNOWN
 
     def deploy(self):
 
-        self._startup()
+        if self.state != Winch.w_state.DEPLOYED:
+            self._startup()
+            logging.info('Deploying sphere')
+            self._goto(cfg.r1_deployed_angle)
+            self.state = Winch.w_state.DEPLOYED
+            self._shutdown()
+        else:
+            logging.debug('Deploy requested, but already deployed')
 
-        logging.info('Deploying sphere')
-        self._goto(500.0)
 
-        self.last_command = 'deploy'
+    def stow(self):
 
-        self._shutdown()
-
-
-    def retrieve(self):
-
-        self._startup()
-
-        logging.info('Retrieving sphere')
-        self._goto(0.0)
-
-        self.last_command = 'retrieve'
-
-        self._shutdown()
-
+        if self.state != Winch.w_state.STOWED:
+            self._startup()
+            logging.info('Stowing sphere')
+            self._goto(cfg.r1_stowed_angle)
+            self.state = Winch.w_state.STOWED
+            self._shutdown()
+        else:
+            logging.debug('Stow requested, but already stowed')
 
     def at(self):
         """Get the current rotation.
@@ -81,7 +86,6 @@ class Winch:
 
         self.rot.goto_angle(target)
 
-        # TODO: bail out if the angle hasn't changed for a while too
         # TODO: how to tell if we have wound too far?
         angle = self.rot.system_info().total_degrees
         logging.info('Winch starting angle is %.1f°', target)
@@ -128,7 +132,7 @@ class Winch:
         self.rot.close()
 
         sleep(1.0)
-        lib8relind.set(stack=cfg.r1_stack, relay=cfg.r1_stack, value=0)
+        lib8relind.set(stack=cfg.r1_stack, relay=cfg.r1_relay, value=0)
         self.powered = False
 
 

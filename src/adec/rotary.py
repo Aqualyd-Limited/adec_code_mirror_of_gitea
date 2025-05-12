@@ -64,7 +64,7 @@ class Rotary:
     def open(self):
         """Open the serial port."""
         self.device = serial.Serial(self.port, 115200, timeout=0.25)
-        logging.info('Opened %s', self.port)
+        logging.debug('Opened %s', self.port)
 
     def is_open(self):
         if self.device is None:
@@ -97,7 +97,7 @@ class Rotary:
     def enable(self, on=True):
         """Enable the motor."""
         cmd = struct.pack('>cB', bytes('X', 'ASCII'), 1)
-        logging.info('Enabling')
+        logging.debug('Enabling rotary actuator')
         e = self._send(cmd)
         sleep(0.5)  # otherwise system_info() returns fake data
         return e
@@ -105,19 +105,19 @@ class Rotary:
     def disable(self, on=True):
         """Disable the motor."""
         cmd = struct.pack('>cB', bytes('X', 'ASCII'), 0)
-        logging.info('Disabling')
+        logging.debug('Disabling rotary actuator')
         return self._send(cmd)
 
     def goto_angle(self, angle: float):
         """Goto the specified angle."""
         cmd = struct.pack('>ci', bytes('S', 'ASCII'), int(angle*1000))
-        logging.info('Going to %.1f deg', angle)
+        logging.debug('Rotary actuator going to %.1f deg', angle)
         return self._send(cmd)
 
     def _send(self, cmd: bytearray) -> bytearray:
         """Send the packet out on the serial port."""
         packet = self._make_packet(cmd)
-        logging.debug('Sending: %s', packet.hex(" "))
+        logging.debug('Sending: %s to rotary actuator', packet.hex(" "))
         self.device.write(packet)
         # Wait for acknowledgement
         sleep(0.005)

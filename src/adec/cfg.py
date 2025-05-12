@@ -13,6 +13,8 @@ logDirectory = projectDir/'logs'
 dbDirectory = logDirectory
 db_file = dbDirectory/'adec.db'  # sqlite3 database
 
+mission_plan_file = projectDir/'mission_plan.toml'
+
 # Make the various directories, if not already done.
 os.makedirs(logDirectory, exist_ok=True)
 os.makedirs(dbDirectory, exist_ok=True)
@@ -78,6 +80,9 @@ rotary_port2 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LND01-if00-port0'
 
 rot_timeout = 600  # [s]
 
+r1_stowed_angle = 0.0
+r1_deployed_angle = 500.0
+
 r1_stack = mechanical_relays_stack
 r1_relay = 8
 r2_relay = 7
@@ -108,6 +113,11 @@ echo_file = logDirectory/'echodata.csv'  #
 
 # calculate average current over this many ADCP pings
 current_average_over = 15
+
+# The factory set offset to the pressure sensor
+factory_pressure_offset = 950  # [hPa]
+seawater_density = 1023.6  # [kg/m^3]
+gravity = 9.80665  # [m/s^2]
 
 nortek_stack = mechanical_relays_stack
 nortek_relays = [1, 2, 3, 4]
