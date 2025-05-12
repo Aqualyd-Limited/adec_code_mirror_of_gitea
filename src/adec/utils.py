@@ -252,6 +252,12 @@ class database:
         else:
             return None, None
 
+    def in_water(self, recent):
+        sql = "SELECT conductivity FROM ct WHERE "\
+              "(julianday(datetime('now')) - julianday(datetime))*86400 <= ?"
+        return self.db.execute(sql, (recent,)).fetchone()[0] > cfg.ct_cond_out_of_water
+
+
     def add_ping_metadata(self, r):
         """Add ping metadata."""
         dt = make_iso8601(r)

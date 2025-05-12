@@ -71,6 +71,12 @@ ct_baudrate = 9600
 ct_stack = solid_state_relays_stack
 ct_relay = 5
 
+# Conductivity less than this means that the ADEC is out of water
+# seawater is around 50 mS/cm, freshwater is 0.5 to 1.5. Pure water
+# is around 0.0
+ct_cond_out_of_water = 0.05
+# ct_cond_out_of_water = 0.00  # for testing in air
+
 #######################################
 # Rotary actuators
 
@@ -94,6 +100,8 @@ r2_relay = 7
 # modem_port = '/dev/ttySC5'  # RS422 comms
 modem_port = '/dev/serial/by-id/usb-FTDI_USB-RS422_Cable_FT875LU2-if00-port0'
 status_interval = 30  # [s] Time between sending of status messages over acoustic modem
+
+recent_period = 120  # [s] Database data older than this is ignored
 
 modem_stack = mechanical_relays_stack
 modem_relay = 6

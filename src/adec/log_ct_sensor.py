@@ -7,6 +7,11 @@ import logging
 import SM16relind
 import gsw
 
+# Units of these are:
+# conductivity: [mS/cm]
+# temperature: [degC]
+# conductance: [mS]
+
 ct_measurement = namedtuple('ct_measurement', ['model', 'serial', 'conductivity', 'temperature',
                          'conductance', 'rawcond0', 'zamp', 'exrawtemp', 'inrawtemp',
                          'usedrange'])

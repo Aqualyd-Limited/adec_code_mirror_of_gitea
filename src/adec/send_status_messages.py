@@ -6,44 +6,82 @@ import serial
 import utils
 import cfg
 import logging
+import tomllib
 
 db = None  # database connection
 ser = None  # serial port for modem
 
 def run():
+
+    # Load the mission plan
+    with open(cfg.mission_plan_file, 'rb') as f:
+        config = tomllib.load(f)
+    atm_p = config['atm_pressure']  # [hPa]
+
+    logging.info('Opening database')
+    db = utils.database(cfg.db_file)
+
+    while not db.in_water(cfg.recent_period):
+        logging.info('ADEC not in water')
+        sleep(cfg.status_interval)
+
+    logging.info('Turning on modem')
+    utils.modem_power(1)  # turn on
+    logging.info('Waiting for modem to power up')
+    sleep(10)  # TODO Check if this is sufficient!
+
+    logging.info('Connecting to acoustic modem on port %s', cfg.modem_port)
+    ser = serial.Serial(port=cfg.modem_port, baudrate=9600)
+
+    # Common where clause for all queries
+    where = "WHERE (julianday(datetime('now')) - julianday(datetime))*86400 <= ? "\
+            "ORDER BY datetime DESC LIMIT 1"
+    recent = cfg.recent_period  # [s]
+
     while True:
         # Get status info from the database
-        for row in db.execute('SELECT datetime, current, temperature, humidity '
-                              'FROM environment ORDER BY datetime DESC LIMIT 1'):
-            env_datetime = row[0]
-            env_current = row[1]
-            env_temp = row[2]
-            env_humidity = row[3]
+        sql = 'SELECT current, temperature, humidity FROM environment ' + where
+        r = db.execute(sql, (recent,)).fetchone()
+        if r and len(r) >= 3:
+            env_current = f'{r[0]:.2f}'
+            env_temp = f'{r[1]:.1f}'
+            env_humidity = f'{r[2]:.0f}'
+        else:
+            env_current = env_temp = env_humidity = ''
 
-        for row in db.execute('SELECT datetime, temperature, salinity '
-                              'FROM ct ORDER BY datetime DESC LIMIT 1'):
-            ct_temp = row[1]
-            ct_salinity = row[2]
+        sql = 'SELECT temperature, salinity FROM ct ' + where
+        r = db.execute(sql, (recent,)).fetchone()
+        if r and len(r) >= 2:
+            ct_temp = f'{r[0]:.1f}'
+            if r[1]:
+                ct_salinity = f'{r[1]:.1f}'
+            else:
+                ct_salinity = ''
+        else:
+            ct_temp = ct_salinity = ''
 
-        for row in db.execute('SELECT datetime, depth, vel_east, vel_north '
-                              'FROM currents ORDER BY datetime DESC LIMIT 1'):
-            adcp_depth = row[1]
-            adcp_east = row[2]
-            adcp_north = row[3]
+        sql = 'SELECT pressure, vel_east, vel_north FROM currents ' + where
+        r = db.execute(sql, (recent,)).fetchone()
+        if r and len(r) >= 3:
+            depth = f'{utils.pressure_to_depth(r[0], atm_p):.1f}'
+            adcp_east = f'{r[1]:.1f}'
+            adcp_north = f'{r[2]:.1f}'
+        else:
+            depth = adcp_east = adcp_north = ''
 
-        for row in db.execute('SELECT datetime, mode '
-                              'FROM status ORDER BY datetime DESC LIMIT 1'):
-            adec_mode = row[1]  # convert to a number for each mode state
+        r = db.execute('SELECT mode FROM status ' + where, (recent,)).fetchone()
+        if r and len(r) >= 1:
+            adec_mode = r[0]  # convert to a number for each mode state
+        else:
+            adec_mode = ''
 
-        msg = f'{env_datetime},'\
-              f'{env_current:.2f},{env_temp:.1f},{env_humidity:.0f},'\
-              f'{ct_temp:.1f},{ct_salinity:.1f},'\
-              f'{adcp_depth:.1f},{adcp_east:.1f},{adcp_north:.1f},'\
-              f'{adec_mode}'
+        # Format into a concise text string
+        now = utils.get_iso8601_now()
+        msg = ','.join([now, env_current, env_temp, env_humidity, ct_temp,
+                        ct_salinity, depth, adcp_east, adcp_north, adec_mode])
 
-        # TODO: only use data if timestamps are recent
-        # Send it
-        logging.debug('Sending %d byte message: "%s"', len(msg), msg)
+        # And send it
+        logging.info('Sending %d byte message: "%s"', len(msg), msg)
         ser.write(msg.encode('ASCII'))
 
         sleep(cfg.status_interval)
@@ -58,29 +96,17 @@ def cleanup():
         ser.close()
 
     logging.info('Turning off modem')
-    utils.modem_power(0) 
+    utils.modem_power(0)
 
     logging.info('Ending status program')
 
 
 if __name__ == "__main__":
 
-    utils.setupLogging(cfg.logDirectory, 'status', level=logging.DEBUG)
+    utils.setupLogging(cfg.logDirectory, 'status', level=logging.INFO)
 
     try:
         logging.info('Starting status program')
-
-        logging.info('Turning on modem')
-        utils.modem_power(1)  # turn on
-        logging.info('Waiting for modem to power up')
-        sleep(10)  # TODO Check if this is sufficient!
-
-        logging.info('Connecting to acoustic modem on port %s', cfg.modem_port)
-        ser = serial.Serial(port=cfg.modem_port, baudrate=9600)
-
-        logging.info('Opening database')
-        db = utils.database(cfg.db_file)
-
         run()
     except KeyboardInterrupt:
         logging.info('Caught keyboard interrupt')
