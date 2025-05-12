@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import os
+from collections import namedtuple
 
 # Hard coded defaults. Could move these to a config file.
 if os.name == 'nt':
@@ -25,6 +26,24 @@ serial_ports_stack = 1
 universal_inputs_stack = 2
 solid_state_relays_stack = 0
 mechanical_relays_stack = 4
+
+######################################
+# Equipment/relay relationships
+rs = namedtuple('relay_stack', ['stack', 'relay'])
+
+relays = {'ct_sensor': rs(solid_state_relays_stack, 5),
+          'linear_1': rs(solid_state_relays_stack, 1),
+          'linear_2': rs(solid_state_relays_stack, 2),
+          'linear_3': rs(solid_state_relays_stack, 3),
+          '48VDC_supply': rs(solid_state_relays_stack, 16),
+          'nortek_1': rs(mechanical_relays_stack, 1),
+          'nortek_2': rs(mechanical_relays_stack, 2),
+          'nortek_3': rs(mechanical_relays_stack, 3),
+          'nortek_4': rs(mechanical_relays_stack, 4),
+          'modem': rs(mechanical_relays_stack, 6),
+          'rotary_1': rs(mechanical_relays_stack, 8),
+          'rotary_2': rs(mechanical_relays_stack, 7),
+          }
 
 ######################################
 # Electronics cylinder internal sensors
@@ -58,8 +77,8 @@ pitch_limit = 15  # [deg]
 height_limit_min = 0.0  # [m]
 height_limit_max = 0.3  # [m]
 
-linear_stack = solid_state_relays_stack
-linear_relays = [1, 2, 3]
+linear_stack = relays['linear_1'].stack
+linear_relays = [relays[r].relay for r in ['linear_1', 'linear_2', 'linear_3']]
 
 #######################################
 # CT sensor
@@ -68,8 +87,8 @@ linear_relays = [1, 2, 3]
 ct_port = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LF6Q7-if00-port0'
 ct_baudrate = 9600
 
-ct_stack = solid_state_relays_stack
-ct_relay = 5
+ct_stack = relays['ct_sensor'].stack
+ct_relay = relays['ct_sensor'].relay
 
 # Conductivity less than this means that the ADEC is out of water
 # seawater is around 50 mS/cm, freshwater is 0.5 to 1.5. Pure water
@@ -90,9 +109,10 @@ rot_timeout = 600  # [s]
 r1_stowed_angle = 0.0  # [deg]
 r1_deployed_angle = 500.0  # [deg]
 
-r1_stack = mechanical_relays_stack
-r1_relay = 8
-r2_relay = 7
+r1_stack = relays['rotary_1'].stack
+r1_relay = relays['rotary_1'].relay
+r2_stack = relays['rotary_2'].stack
+r2_relay = relays['rotary_2'].relay
 
 #######################################
 # Acoustic modem
@@ -103,8 +123,8 @@ status_interval = 30  # [s] Time between sending of status messages over acousti
 
 recent_period = 120  # [s] Database data older than this is ignored
 
-modem_stack = mechanical_relays_stack
-modem_relay = 6
+modem_stack = relays['modem'].stack
+modem_relay = relays['modem'].relay
 
 #######################################
 # Nortek Signature100 echosounder
@@ -128,5 +148,5 @@ factory_pressure_offset = 950  # [hPa]
 seawater_density = 1023.6  # [kg/m^3]
 gravity = 9.80665  # [m/s^2]
 
-nortek_stack = mechanical_relays_stack
-nortek_relays = [1, 2, 3, 4]
+nortek_stack = relays['nortek_1'].stack
+nortek_relays = [relays[r].relay for r in ['nortek_1', 'nortek_2', 'nortek_3', 'nortek_4']]
