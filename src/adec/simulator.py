@@ -4,12 +4,13 @@ import cfg
 import sys
 import numpy as np
 from time import sleep, monotonic
-import matplotlib.pyplot as plt
+from collections import namedtuple
+import datetime as dt
+
+data = namedtuple('data', ['year', 'month', 'day', 'hour', 'minute',
+                    'second', 'microseconds', 'serial_number', 'pressure'])
 
 def main(args):
-
-    utils.setupLogging(cfg.logDirectory, 'simulator', level=logging.INFO)
-
 
     # Simulator for ADEC depth
 
@@ -20,7 +21,7 @@ def main(args):
 
     # profile is a list of tuples. Each tuple has a time since start [s] and
     # a depth value [m]]
-    profile = [(0.0, -10), (60, -10), (61, 0), (125, 10),
+    profile = [(0.0, 0), (60, 0), (125, 10),
                (200, 100), (400, 105), (600, 30), (650, 0.0)]
 
     # interpolate the profile to the requirement measurement interval
@@ -34,14 +35,14 @@ def main(args):
     timer = monotonic()
     for d in depths:
         t = monotonic() - timer
-        logging.info('At time %.0f s, depth = %.1f m', t, d)
-        r = 1  # how we get the Nortek timestamps
+        logging.info('At relative time %.0f s, depth = %.1f m', t, d)
 
+        p = utils.depth_to_pressure(d, 1020)  # [hPa] 1020 is atmospheric pressure on the day
+        now = dt.datetime.utcnow()
+        r = data(now.year, now.month, now.day, now.hour, now.minute, now.second,
+                 now.microsecond, '999999', p)
 
-        # dt, r.serial_number, r.frequency, r.pressure,
-        #        r.pitch, r.roll, r.heading, r.batt_voltage)
-        # r = XXXX
-        #db.add_ping_metadata(r):
+        db.add_current_data(r, 10.0, 0.0, 0.0, 0.0, 0.0)
 
         sleep(m_interval)
 
@@ -50,5 +51,7 @@ def main(args):
     return 0
 
 if __name__ == '__main__':
+
+    utils.setupLogging(cfg.logDirectory, 'simulator', level=logging.INFO)
 
     sys.exit(main(sys.argv))

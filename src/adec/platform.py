@@ -27,8 +27,11 @@ class Platform():
         match position:
             case 'swap':  # For swapping the transducer plate
                 self.goto(0.0, 0.0, 0.400)
-            case 'deploy':  # For deployment and retrieval
+            case 'retract':  # For deployment and retrieval
                 self.goto(0.0, 0.0, 0.0)
+            case 'calibrate':  # Ready for calibration
+                self.goto(0.0, 0.0, 0.200)
+
             case _:
                 logging.warning('Requested goto position (%s) is not supported', position)
 

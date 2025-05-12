@@ -1,7 +1,7 @@
 from enum import Enum
 import logging
 import rotary
-from time import sleep, monotonic
+from time import sleep
 import cfg
 import utils
 import lib8relind
@@ -23,8 +23,8 @@ class Winch:
     def deploy(self):
 
         if self.state != Winch.w_state.DEPLOYED:
-            self._startup()
             logging.info('Deploying sphere')
+            self._startup()
             self._goto(cfg.r1_deployed_angle)
             self.state = Winch.w_state.DEPLOYED
             self._shutdown()
@@ -35,8 +35,8 @@ class Winch:
     def stow(self):
 
         if self.state != Winch.w_state.STOWED:
-            self._startup()
             logging.info('Stowing sphere')
+            self._startup()
             self._goto(cfg.r1_stowed_angle)
             self.state = Winch.w_state.STOWED
             self._shutdown()
@@ -86,26 +86,23 @@ class Winch:
 
         self.rot.goto_angle(target)
 
-        # TODO: how to tell if we have wound too far?
+        # TODO: how to tell if we have wound too far? Will this ever happen?
         angle = self.rot.system_info().total_degrees
-        logging.info('Winch starting angle is %.1f°', target)
-        t = monotonic()
+        prev_angle = None
+        logging.info('Winch starting angle is %.1f°', angle)
 
-        while abs(self.rot.system_info().total_degrees - target) > self.rot_tolerance:
-            if (monotonic() - t) > cfg.rot_timeout:
-                logging.warning('Winch movement timed out')
-                self.rot.disable()  # CHECK - does this stop the motor?
-                break
+        while abs(angle - target) > self.rot_tolerance:
 
-            if abs(self.rot.system_info().total_degrees - angle) < self.rot_tolerance:
-                logging.warning('Winch movement stopped unexpectantly')
-                self.rot.disable()
-                break
+            if prev_angle:
+                if abs(angle - prev_angle) < self.rot_tolerance:
+                    logging.warning('Winch movement stopped unexpectantly')
+                    self.rot.disable()
+                    break
 
-            angle = self.rot.system_info().total_degrees
             logging.info('Winch at %.1f°', angle)
-
+            prev_angle = angle
             sleep(1.0)
+            angle = self.rot.system_info().total_degrees
 
         self.rot.disable()
 

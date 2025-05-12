@@ -106,16 +106,44 @@ def get_iso8601_now():
     return datetime.now(timezone.utc)\
             .isoformat(sep=' ',timespec='milliseconds').replace('+00:00', 'Z')
 
-def pressure_to_depth(p:float, atm_p: float):
-    """Convert total pressure to depth
+def pressure_to_depth(p:float, atm_p: float) -> float:
+    """Convert total pressure to depth.
+
+    Parameters
+    ----------
     p : float
         Signature100 measured pressure [hPa]
     atm_p : float
         Atmospheric pressure [hPa]
+
+    Returns
+    -------
+    :
+        Depth [m]
     """
 
-    return (p + cfg.factory_pressure_offset - atm_p)*100\
+    return (p + cfg.factory_pressure_offset - atm_p)*100.0\
             / (cfg.seawater_density * cfg.gravity)
+
+
+def depth_to_pressure(d:float, atm_p: float) -> float:
+    """Convert depth to total pressure
+
+    Parameters
+    ----------
+    d : float
+        True depth [m]
+    atm_p : float
+        Atmospheric pressure [hPa]
+
+    Returns
+    -------
+    :
+        Signature100 reported pressure [hPa]
+    """
+
+    return (d * cfg.seawater_density * cfg.gravity) / 100.0\
+            - cfg.factory_pressure_offset + atm_p
 
 
 class average_currents():
@@ -180,12 +208,21 @@ class database:
         """Execute SQL queries."""
         return self.db.execute(sql, parameters)
 
-    def depth_now(self, duration, atm_pressure):
+    def depth_now(self, max_age: float, atm_pressure: float):
+        """
+        Parameters
+        ----------
+        max_age:
+            Maximum age of depth data point [s]
+        atm_p:
+            Atmospheric pressure [hPa]
+
+        """
         depths = []
         for row in self.db.execute(
             "SELECT pressure FROM currents WHERE "\
             "(julianday(datetime('now')) - julianday(datetime))*86400 < ? "\
-            "ORDER BY datetime DESC LIMIT 1", (duration,)):
+            "ORDER BY datetime DESC LIMIT 1", (max_age,)):
             depths.append(pressure_to_depth(row[0], atm_pressure))
 
             if depths:
@@ -194,15 +231,20 @@ class database:
                 return None
 
 
-    def depth_stats(self, duration, atm_pressure):
+    def depth_stats(self, mean_over: float, atm_pressure: float):
         """
-        duration : float
-            Over duration seconds
+        Parameters
+        ----------
+        mean_over:
+            Number of seconds to calculate the mean depth over
+        atm_p:
+            Atmospheric pressure [hPa]
+
         """
         depths = []
         for row in self.db.execute(
             "SELECT pressure FROM currents WHERE "\
-            "(julianday(datetime('now')) - julianday(datetime))*86400 <= ?", (duration,)):
+            "(julianday(datetime('now')) - julianday(datetime))*86400 <= ?", (mean_over,)):
             depths.append(pressure_to_depth(row[0], atm_pressure))
 
         if depths:
@@ -289,4 +331,4 @@ def setupLogging(log_dir, label, level=logging.INFO):
     console.setFormatter(formatter)
     logger.addHandler(console)
 
-    logging.info('Log files are in ' + str(log_dir))
+    logging.info('Log file is %s', logger_filename)

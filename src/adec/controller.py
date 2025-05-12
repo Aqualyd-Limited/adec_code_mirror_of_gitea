@@ -38,6 +38,7 @@ def run():
 
     activity = Activity.WAITING
 
+    # Load the mission plan and pull out the configuration
     with open(cfg.mission_plan_file, 'rb') as f:
         config = tomllib.load(f)
 
@@ -49,7 +50,9 @@ def run():
 
     logging.info(f'Target calibration depths are: {targets} m')
 
+    # These can go into the cfg file eventually
     depth_over = 60.0  # [s] depth averaging time period
+    max_age = 60.0  # [s] depths older than this aren't used
     depth_tol = 10.0  # [m]
     std_tol = 5.0  # [m]
     shallow_depth = 50.0  # [m]
@@ -58,31 +61,44 @@ def run():
     wait_shallow = 5  # [s] when shallow
     wait_deep = 30  # [s] when deep
 
+    # Things that will be controlled
     w = winch.Winch()
     p = platform.Platform()
+    #n = nortek.Signature100()
+
+    #s100s = n.detectSignature100s()
+    s100s = ['1', '2', '3', '4']
+
+    # choose one to operate all the time to give depth
+
+    #  n.startPingingForDepth(s100s[0])
 
     while True:
         depth_mean, depth_std = db.depth_stats(depth_over, atm_p)
+        depth_now = db.depth_now(max_age, atm_p)
 
-        if depth_mean is None:
-            logging.info('No depth information available, waiting')
+        if depth_now is None:
+            logging.info('No recent depth information available, waiting')
             activity = Activity.WAITING
             w.stow()  # we don't know the depth, so do this to be sure it
+            # p.goto_position('retract')  # TODO !!!
             sleep(wait_shallow)
             continue
 
-        if activity == Activity.WAITING and depth_mean < shallow_depth:
-            logging.info('At shallow depth, waiting, retrieving sphere if needed')
+        if activity == Activity.WAITING and depth_now < shallow_depth:
+            logging.info('At shallow depth (%.1f m), waiting', depth_now)
             w.stow()
+            # p.goto_position('retract')  # TODO !!!
             activity = Activity.WAITING
+            sleep(wait_shallow)
             continue
 
         if activity == Activity.WAITING:
             if (np.any(abs(depth_mean - targets) < depth_tol)) & (depth_std <= std_tol):
-                logging.info('Reached and holding at a calibration depth')
+                logging.info('Reached and holding at a calibration depth (std = %.1f m)', depth_std)
                 activity = Activity.CALIBRATING
             else:
-                logging.info('At deep depth, waiting')
+                logging.info('At deep depth (%.1f m), waiting', depth_now)
                 sleep(wait_deep)
                 continue
 
@@ -90,6 +106,7 @@ def run():
             logging.info('Calibrating')
 
             w.deploy()
+            # p.goto_position('calibrate')  # TODO !!!
 
             # Which target depth are we at?
             target = [t for t in targets if abs(t-depth_mean) < depth_tol]
@@ -97,15 +114,22 @@ def run():
             if target:
                 tt = target[0]  # only work with the first target depth
                 logging.info('Starting calibration at requested depth of %.1f m '\
-                             '(true depth is %.1f m)', tt, depth_mean)
+                             '(true depth is %.1f m)', tt, depth_now)
 
                # to ensure we don't calibrate at this depth again
                 targets.remove(tt)
 
                 # do cal process
                 # # work through all available norteks
-                sleep(5)
-                # p.map_beam()
+                for s100 in s100s:
+                    logging.info('Calibrating %s', s100)
+                    # s100.start()
+                    sleep(5)
+                    logging.info('Starting beam mapping')
+                    # p.map_beam()
+                    sleep(30)
+                    logging.info('Finished beam mapping')
+                    # s100.stop()
 
                 logging.info('Calibration at %.1f m completed. '\
                              '%d calibration depths remaining', tt, len(targets))
