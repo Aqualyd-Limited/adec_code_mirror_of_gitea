@@ -6,18 +6,35 @@ import utils
 import numpy as np
 import cfg
 import logging
-from time import sleep
+from time import sleep, monotonic
 import platform
 import winch
 import tomllib
 
-class Activity(Enum):
-    WAITING = 0
-    DEPLOYING_SPHERE = 1
-    RETRIEVING_SPHERE = 2
-    CALIBRATING = 3
+class state(Enum):
+    ERRORED = -1
+    STARTUP = 0
+    WAITING = 1
+    CALIBRATING = 2
 
-activity = Activity.WAITING
+class Activity:
+
+    def __init__(self, db):
+        self.db = db
+        self.activity = state.STARTUP
+        self.max_update_duration = 60  # [s]
+        self.last_update = monotonic()
+        self.set(state.WAITING)
+
+    def set(self, activity):
+        if monotonic() - self.last_update > self.max_update_duration\
+         or self.activity != activity:
+            self.activity = activity
+            self.db.add_status_data(activity.name)
+
+    def __eq__(self, other):
+        return self.activity == other
+
 
 db = None
 
@@ -35,8 +52,7 @@ def run():
 
     """
     db = utils.database(cfg.db_file)
-
-    activity = Activity.WAITING
+    activity = Activity(db)
 
     # Load the mission plan and pull out the configuration
     with open(cfg.mission_plan_file, 'rb') as f:
@@ -79,30 +95,30 @@ def run():
 
         if depth_now is None:
             logging.info('No recent depth information available, waiting')
-            activity = Activity.WAITING
+            activity.set(state.WAITING)
             w.stow()  # we don't know the depth, so do this to be sure it
             # p.goto_position('retract')  # TODO !!!
             sleep(wait_shallow)
             continue
 
-        if activity == Activity.WAITING and depth_now < shallow_depth:
+        if activity == state.WAITING and depth_now < shallow_depth:
             logging.info('At shallow depth (%.1f m), waiting', depth_now)
             w.stow()
             # p.goto_position('retract')  # TODO !!!
-            activity = Activity.WAITING
+            activity.set(state.WAITING)
             sleep(wait_shallow)
             continue
 
-        if activity == Activity.WAITING:
+        if activity == state.WAITING:
             if (np.any(abs(depth_mean - targets) < depth_tol)) & (depth_std <= std_tol):
                 logging.info('Reached and holding at a calibration depth (std = %.1f m)', depth_std)
-                activity = Activity.CALIBRATING
+                activity.set(state.CALIBRATING)
             else:
                 logging.info('At deep depth (%.1f m), waiting', depth_now)
                 sleep(wait_deep)
                 continue
 
-        if activity == Activity.CALIBRATING:
+        if activity == state.CALIBRATING:
             logging.info('Calibrating')
 
             w.deploy()
@@ -135,7 +151,7 @@ def run():
                              '%d calibration depths remaining', tt, len(targets))
 
                 # go back to waiting after the calibration.
-                activity = Activity.WAITING
+                activity.set(state.WAITING)
 
 
 def cleanup():

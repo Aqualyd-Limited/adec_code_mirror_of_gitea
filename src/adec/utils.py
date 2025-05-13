@@ -188,7 +188,7 @@ class database:
                             '(datetime PRIMARY KEY, temperature, conductivity, salinity);')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS status '
-                            '(datetime PRIMARY KEY, mode);')
+                            '(datetime PRIMARY KEY, activity);')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS currents '
                             '(datetime PRIMARY KEY, serial, pressure, depth, vel_east, vel_north, vel_up1, vel_up2);')
@@ -273,9 +273,9 @@ class database:
         with self.db:
             self.db.execute('INSERT INTO ct VALUES(?,?,?,?)', data)
 
-    def add_status_data(self, mode):
+    def add_status_data(self, status):
         """Add status data."""
-        data = (get_iso8601_now(), mode)
+        data = (get_iso8601_now(), status)
         with self.db:
             self.db.execute('INSERT INTO status VALUES(?,?)', data)
 

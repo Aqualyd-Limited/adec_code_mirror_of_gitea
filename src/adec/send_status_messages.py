@@ -69,16 +69,15 @@ def run():
         else:
             depth = adcp_east = adcp_north = ''
 
-        r = db.execute('SELECT mode FROM status ' + where, (recent,)).fetchone()
+        r = db.execute('SELECT activity FROM status ' + where, (recent,)).fetchone()
         if r and len(r) >= 1:
-            adec_mode = r[0]  # convert to a number for each mode state
+            adec_activity = r[0]  # convert to a number for each mode state
         else:
-            adec_mode = ''
+            adec_activity = ''
 
         # Format into a concise text string
-        now = utils.get_iso8601_now()
-        msg = ','.join([now, env_current, env_temp, env_humidity, ct_temp,
-                        ct_salinity, depth, adcp_east, adcp_north, adec_mode])
+        msg = ','.join([utils.get_iso8601_now(), env_current, env_temp, env_humidity,
+                        ct_temp, ct_salinity, depth, adcp_east, adcp_north, adec_activity])
 
         # And send it
         logging.info('Sending %d byte message: "%s"', len(msg), msg)

@@ -16,7 +16,10 @@ queries = ["SELECT 'Battery current', format('%.2f A', current),"\
                   "'Internal humidity', format('%.1f %%', humidity),"\
                   "'Internal pressure', format('%.1f hPa', pressure) FROM environment",
            "SELECT 'External temperature', format('%.1f °C', temperature),"\
-                  "'Salinity', format('%.1f PSU', salinity) FROM ct",]
+                  "'Salinity', format('%.1f PSU', salinity) FROM ct",
+           "SELECT 'Approx. depth', format('%.1f m', (pressure+950-1020)*100/(9.81*1025)) "\
+                    "FROM currents",
+           "SELECT 'Activity', activity FROM status",]
 
 def display_data():
     # Connect to the database

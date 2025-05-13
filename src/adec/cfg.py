@@ -23,7 +23,7 @@ os.makedirs(dbDirectory, exist_ok=True)
 ######################################
 # Stack values for the SequentMicrosystems boards
 serial_ports_stack = 1
-universal_inputs_stack = 2
+universal_inputs_stack = 2  # ADC
 solid_state_relays_stack = 0
 mechanical_relays_stack = 4
 
@@ -90,8 +90,8 @@ ct_baudrate = 9600
 ct_stack = relays['ct_sensor'].stack
 ct_relay = relays['ct_sensor'].relay
 
-# Conductivity less than this means that the ADEC is out of water
-# seawater is around 50 mS/cm, freshwater is 0.5 to 1.5. Pure water
+# Conductivity less than this means that the ADEC is out of water.
+# Seawater is around 50 mS/cm, freshwater is 0.5 to 1.5. Pure water
 # is around 0.0
 ct_cond_out_of_water = 0.05
 # ct_cond_out_of_water = 0.00  # for testing in air
@@ -121,7 +121,8 @@ r2_relay = relays['rotary_2'].relay
 modem_port = '/dev/serial/by-id/usb-FTDI_USB-RS422_Cable_FT875LU2-if00-port0'
 status_interval = 30  # [s] Time between sending of status messages over acoustic modem
 
-recent_period = 120  # [s] Database data older than this is ignored
+# Database data older than this is ignored when forming the status message
+recent_period = 120  # [s]
 
 modem_stack = relays['modem'].stack
 modem_relay = relays['modem'].relay
@@ -134,17 +135,17 @@ nortek_ip = ''  # will cause a search for norteks on the local network
 #nortek_ip = '192.168.1.192'  # only for developing (speeds up starting of communication)
 
 deploy_dir = projectDir/'ADEC-code'/'resources'
-# deploy_file = deploy_dir/'AD2CP_100kHz_101610_ADECcal.deploy'
 deploy_file = deploy_dir/'AD2CP_100kHz_101610_calibrate_with_currents.deploy'
 
 # File that contains Signature100 backscatter data
-echo_file = logDirectory/'echodata.csv'  #
+echo_file = logDirectory/'echodata.csv'
 
 # calculate average current over this many ADCP pings
 current_average_over = 15
 
 # The factory set offset to the pressure sensor
 factory_pressure_offset = 950  # [hPa]
+# These are used to convert between pressure and depth
 seawater_density = 1023.6  # [kg/m^3]
 gravity = 9.80665  # [m/s^2]
 
