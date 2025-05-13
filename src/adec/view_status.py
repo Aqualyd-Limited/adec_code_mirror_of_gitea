@@ -2,6 +2,10 @@ import tkinter as tk
 import sqlite3
 from tkinter import ttk
 import datetime as dt
+import lib8relind
+import SM16relind
+import cfg
+
 
 query_interval = 5000  # [ms]
 
@@ -44,23 +48,39 @@ def display_data():
     # Close the connection
     conn.close()
 
+    # show which relays are on
+    for i in range(1, 9):
+        if lib8relind.get(cfg.mechanical_relays_stack, i):
+            name = [k for k, v in cfg.relays.items()
+                    if v == cfg.rs(cfg.mechanical_relays_stack, i)]
+            tree.insert("", "end", values=(name[0]+' relay', 'on'))
+
+    relay = SM16relind.SM16relind(cfg.solid_state_relays_stack)
+    for i in range(1, 17):
+        if relay.get(i):
+            name = [k for k, v in cfg.relays.items()
+                    if v == cfg.rs(cfg.solid_state_relays_stack, i)]
+            tree.insert("", "end", values=(name[0]+' relay', 'on'))
+
     root.after(query_interval, display_data)
 
 # Create the main window
 root = tk.Tk()
 root.title("ADEC Data Viewer")
 
-# Create a Treeview widget to display data
-tree = ttk.Treeview(root, columns=("#1", "#2"), show="headings")
+close_button = tk.Button(root, text="Close", command=root.destroy)
+close_button.pack(side='bottom', fill='both')
 
-# Define column headings (replace with your actual column names)
+# Create a Treeview widget to display data
+tree = ttk.Treeview(root, columns=("#1", "#2"), show="headings", height=15)
 tree.heading("#1", text="Measurement")
 tree.heading("#2", text="Value")
-tree.pack(pady=10)
+tree.pack(side='left', pady=10, fill='both', expand=True)
 
-# Create a button to fetch and display data
-close_button = tk.Button(root, text="Close", command=root.destroy)
-close_button.pack()
+vsb = ttk.Scrollbar(orient='vertical', command=tree.yview)
+vsb.pack(side='right', fill='y')
+
+tree.configure(yscrollcommand=vsb.set)
 
 root.after(1000, display_data)
 
