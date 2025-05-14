@@ -1,6 +1,8 @@
 """Code to control the ADEC overall."""
 
 import traceback
+import sys
+import subprocess
 from enum import Enum
 import utils
 import numpy as np
@@ -10,6 +12,7 @@ from time import sleep, monotonic
 import platform
 import winch
 import tomllib
+import lib8relind
 
 class state(Enum):
     ERRORED = -1
@@ -80,14 +83,29 @@ def run():
     # Things that will be controlled
     w = winch.Winch()
     p = platform.Platform()
-    #n = nortek.Signature100()
 
-    #s100s = n.detectSignature100s()
-    s100s = ['1', '2', '3', '4']
+    # Pause until we're in the water?
 
-    # choose one to operate all the time to give depth
+    # Find and run a nortek - we need this for depth information
+    logging.info('Searching for a Nortek to provide depth data')
+    depth_nortek_relay = None
 
-    #  n.startPingingForDepth(s100s[0])
+    for relay in cfg.nortek_relays:
+        logging.info('Turning on Nortek relay %d ', relay)
+        lib8relind.set(cfg.nortek_stack, relay, 1)
+        sleep(cfg.nortek_wakeup_time)
+        ip = utils.get_nortek_ip()
+        if len(ip):
+            logging.info('Using nortek on relay %d for depth data', relay)
+            np = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
+            # TODO the subprocess could fail without starting a nortek, so need
+            # to cope with that.
+            depth_nortek_relay = relay
+        else:
+            lib8relind.set(cfg.nortek_stack, relay, 0)
+
+    if depth_nortek_relay is None:
+        logging.error('Did not find a nortek to provide depth data')
 
     while True:
         depth_mean, depth_std = db.depth_stats(depth_over, atm_p)
@@ -136,25 +154,54 @@ def run():
                 targets.remove(tt)
 
                 # do cal process
-                # # work through all available norteks
-                for s100 in s100s:
-                    logging.info('Calibrating %s', s100)
-                    # s100.start()
-                    sleep(5)
-                    logging.info('Starting beam mapping')
-                    # p.map_beam()
-                    sleep(30)
-                    logging.info('Finished beam mapping')
-                    # s100.stop()
+
+                # Shift the currently on nortek to the front of the list of norteks to
+                # calibrate
+                nortek_relays = cfg.nortek_relays
+                nortek_relays.remove(depth_nortek_relay)
+                nortek_relays.insert(0, depth_nortek_relay)
+
+                # work through all available norteks
+                for relay in cfg.nortek_relays:
+                    if relay != depth_nortek_relay:
+                        logging.info('Turning on Nortek relay %d ', relay)
+                        lib8relind.set(cfg.nortek_stack, relay, 1)
+                        sleep(cfg.nortek_wakeup_time)
+                    ip = utils.get_nortek_ip()
+
+                    if len(ip) > 0:
+                        logging.info('Calibrating Nortek at IP %s', ip[0])
+                        # run the separate nortek program
+                        np = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
+                        # wait for the nortek to start pinging
+                        sleep(15)
+
+                        # Then do the beam mapping
+                        # p.map_beam()
+
+                        # nicely shutdown the nortek
+                        np.send_signal(signal.SIGINT)
+                        sleep(5)
+                    else:
+                        logging.error('No Nortek found on relay %d', relay)
+
+                    # then turn the power off
+                    logging.info('Turning off Nortek relay %d', relay)
+                    lib8relind.set(cfg.nortek_stack, relay, 0)
 
                 logging.info('Calibration at %.1f m completed. '\
                              '%d calibration depths remaining', tt, len(targets))
+
+                # Turn on the nortek that provides depth and start it running
+                # XXXXXXXXXXXXXXX
 
                 # go back to waiting after the calibration.
                 activity.set(state.WAITING)
 
 
 def cleanup():
+    # TODO
+    # stop norteks running here?
     if db:
         logging.info('Closing database connection')
         db.close()

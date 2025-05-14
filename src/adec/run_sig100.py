@@ -1,0 +1,42 @@
+"""Control a Nortek Signature100 for echosounder calibration."""
+
+import sys
+from functools import partial
+from argparse import ArgumentParser
+import logging
+import signal
+import cfg
+import utils
+import nortek
+
+
+def signal_handler(nor_control, sig, frame):
+    """Catch signals."""
+    logging.info('Caught signal to end')
+    nor_control.finish()
+    sys.exit(0)
+
+
+def main():
+
+    try:
+        # Parse the command line arguments
+        parser = ArgumentParser()
+        parser.add_argument('ipaddr', help='The IP address of the Nortek Signature100 to operate')
+        args = parser.parse_args()
+
+        utils.setupLogging(cfg.logDirectory, 'nortek')
+
+        # Create the Signature100 controller and get the device pinging
+        nor_control = nortek.nortekControl(args.ipaddr)
+        signal.signal(signal.SIGINT, partial(signal_handler, nor_control))
+        nor_control.run()
+    except Exception as e:
+        logging.error(e)
+
+    nor_control.finish()
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

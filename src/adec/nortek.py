@@ -1,12 +1,173 @@
 """Communicate with a Nortek Signature100."""
 
+import sys
 import socket
+import requests
 from time import sleep
 from collections import namedtuple
 import struct
 import logging
+import csv
 from datetime import datetime, timezone
 import numpy as np
+import utils
+import cfg
+
+class nortekControl:
+    """Control a Nortek Signature100."""
+
+    def __init__(self, ipaddr):
+        self.n = None
+        self.db = utils.database(cfg.db_file)
+        self.echodata_f = None
+        self.ipaddr = ipaddr
+
+    def run(self):
+        """Run the Nortek Signature100."""
+
+        # TODO: this code might not be necessary as we've already done this
+        # as part of turning on a Nortek
+        # Check that the given ip address is a Nortek.
+        try:
+            logging.info('Checking that a device is at IP %s', self.ipaddr)
+            r = requests.get('http://' + self.ipaddr, timeout=10)
+        except requests.exceptions.ConnectTimeout:
+            logging.error('Device at IP %s did not respond to http request, exiting', self.ipaddr)
+            sys.exit(-1)
+
+        if 'Nortek' in str(r.content):
+            logging.info('Nortek confirmed at {}'.format(self.ipaddr))
+        else:
+            logging.error('Device at IP address %s is not a Nortek, exiting',  self.ipaddr)
+            sys.exit(-1)
+
+        # Get the deployment plan
+        try:
+            with open(cfg.deploy_file, 'r') as f:
+                config = [line.strip() for line in f if not line[0] == '#']
+        except OSError:
+            logging.error('Failed to load configuration file: {}.'.format(cfg.deploy_file))
+            sys.exit(-1)
+
+        # Connect to the Nortek
+        logging.info('Connecting to {}'.format(self.ipaddr))
+        self.n = nortek_comms.nortekComms(ipaddr, cfg.nortek_port)
+        sleep(0.5)
+        self.db.add_status_data(f'Connected to Nortek with serial {n.serial}')
+
+        # Start the process of configuring it and starting to ping
+        # force to the command state just to be sure
+        logging.info('Changing to command mode')
+        self.n.interrupt()
+        self.n.send('MC')
+        sleep(0.5)
+
+        self.n.setdatetime()
+        sleep(0.5)
+
+        # Send the calibration configuration
+        logging.info('Sending configuration')
+        for line in config:
+            self.n.send(line)
+            sleep(0.5)
+            self.n.recv()
+
+        # Start pinging
+        logging.info('Starting pinging')
+        self.n.send('START')
+        sleep(0.5)
+        self.n.recv()
+        sleep(3)  # wait for all of GETALL to be received
+
+        self.echodata_f = open(cfg.echo_file, mode='a', newline='')
+        echodata = csv.writer(echodata_f)
+
+        avg_cur = utils.average_currents(cfg.current_average_over)
+
+        self.db.add_status_data('Started pinging')
+
+        # receive data
+        while True:
+            r = self.n.recv()
+
+            dtype = r[0]
+            match dtype:
+                case 'none':
+                    logging.info('Nothing returned')
+                case 'text':
+                    txt = r[1]
+                    if txt[0] == '$':  # telemetry data in NMEA form
+                        logging.info('Telemetry data: {}'.format(txt))
+                    else:  # most likely a response to commands
+                        # this is logged by the recv() call
+                        # logging.info('Response: {}'.format(txt))
+                        pass
+                case 'data':
+                    header = r[1]
+                    if header is None:
+                        logging.info('Received a None data message')
+                    else:
+                        match header.data_series_id:
+                            case 0xA0:  # strings
+                                for line in r[2]:
+                                    logging.info('Received: {}'.format(line))
+                            case 0x1C:  # echosounder record
+                                record = r[2]
+                                logging.info('Received echodata for {:.0f} kHz'.
+                                             format(record.frequency))
+                                self.db.add_ping_metadata(record)
+                                # write r[3] to a txt file
+                                h = [*[utils.make_iso8601(record), record.frequency,
+                                       record.serial_number], *r[3]]
+                                self.echodata.writerow(h)
+                            case 0x16:  # velocity record
+                                record = r[2]
+                                logging.info('Received velocity data')
+                                cur = avg_cur.add_currents(r[3])
+                                if cur is not None:
+                                    logging.info('New average velocity data available')
+                                    # Store the most furtherest bin
+                                    depth = r[4][-1]
+                                    vel_east = cur[-1, 0]
+                                    vel_north = cur[-1, 1]
+                                    vel_up1 = cur[-1, 2]
+                                    vel_up2 = cur[-1, 3]
+                                    self.db.add_current_data(record, depth, vel_east,
+                                                             vel_north, vel_up1, vel_up2)
+                            case _:
+                                logging.info('Unexpected message type '
+                                             ' received 0x{:x}'.format(header.data_series_id))
+                case 'timeout':
+                    logging.info('Timed out waiting for data from Nortek')
+                case _:
+                    logging.info('Unknown data received')
+
+    def finish(self):
+        """End nicely."""
+        # end the data collection and turn off
+
+        if self.n is not None:
+            logging.info('Interrupting Nortek')
+            self.n.interrupt()
+
+            self.n.send('MC')
+            sleep(0.5)
+            self.n.recv()
+
+            self.n.send('POWERDOWN')  # only works in COMMAND mode
+            sleep(0.5)
+            self.n.recv()  # should be a 3 line response
+
+            self.db.add_status_data('Stopped pinging')
+
+            logging.info('Closing network connection to Nortek')
+            self.n.close()
+
+            logging.info('Closing echodata file')
+            self.echodata_f.close()
+
+            logging.info('Closing database connection')
+            self.db.close()
 
 
 class nortekComms:

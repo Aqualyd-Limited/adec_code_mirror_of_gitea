@@ -10,9 +10,12 @@ if os.name == 'nt':
 else:  # linux
     projectDir = Path('/home/adec')
 
+programDir = projectDir/'ADEC-code/src/adec'
 logDirectory = projectDir/'logs'
 dbDirectory = logDirectory
 db_file = dbDirectory/'adec.db'  # sqlite3 database
+
+run_nortek_program = programDir/'run_sig100.py'
 
 mission_plan_file = projectDir/'mission_plan.toml'
 
@@ -131,8 +134,6 @@ modem_relay = relays['modem'].relay
 # Nortek Signature100 echosounder
 
 nortek_port = 9001  # for communicating over TCP with the nortek
-nortek_ip = ''  # will cause a search for norteks on the local network
-#nortek_ip = '192.168.1.192'  # only for developing (speeds up starting of communication)
 
 deploy_dir = projectDir/'ADEC-code'/'resources'
 deploy_file = deploy_dir/'AD2CP_100kHz_101610_calibrate_with_currents.deploy'
@@ -151,3 +152,6 @@ gravity = 9.80665  # [m/s^2]
 
 nortek_stack = relays['nortek_1'].stack
 nortek_relays = [relays[r].relay for r in ['nortek_1', 'nortek_2', 'nortek_3', 'nortek_4']]
+
+# Time to wait after powering on a nortek before it's available for use
+nortek_wakeup_time = 5  # [s]
