@@ -204,6 +204,9 @@ class database:
                             '(datetime PRIMARY KEY, voltage, current, temperature, humidity, '
                             'pressure, pitch, roll, heading)')
 
+            self.db.execute('CREATE TABLE IF NOT EXISTS comms '
+                            '(datetime PRIMARY KEY, direction, message)')
+
     def execute(self, sql, parameters=()):
         """Execute SQL queries."""
         return self.db.execute(sql, parameters)
@@ -308,6 +311,12 @@ class database:
         data = (dt, voltage, current, temperature, humidity, pressure, pitch, roll, heading)
         with self.db:
             self.db.execute('INSERT INTO environment VALUES(?,?,?,?,?,?,?,?,?)', data)
+
+    def add_comms_data(self, direction, message):
+        """Add rotary actuator data."""
+        with self.db:
+            self.db.execute('INSERT INTO comms VALUES(?,?,?)',
+                           (get_iso8601_now(), direction, message))
 
     def close(self):
         """Close the connection."""

@@ -83,6 +83,9 @@ def run():
         logging.info('Sending %d byte message: "%s"', len(msg), msg)
         ser.write(msg.encode('ASCII'))
 
+        # Keep a db record of what was sent to the surface
+        db.add_comms_data(self, 'up', msg)
+
         sleep(cfg.status_interval)
 
 def cleanup():
