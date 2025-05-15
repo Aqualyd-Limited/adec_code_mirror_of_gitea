@@ -12,6 +12,13 @@ from datetime import datetime, timezone
 import numpy as np
 import utils
 import cfg
+import lib8relind
+
+def turn_all_off():
+    logging.info('Turning all Nortek relays off')
+    for relay in cfg.nortek_relays:
+        lib8relind.set(cfg.nortek_stack, relay, 0)
+
 
 class nortekControl:
     """Control a Nortek Signature100."""

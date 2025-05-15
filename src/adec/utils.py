@@ -255,7 +255,17 @@ class database:
         else:
             return None, None
 
-    def in_water(self, recent):
+    def in_water(self, recent: float) -> bool:
+        """Is the ADEC in water?
+
+        Based on the value from the conductivity sensor.
+
+        Parameters
+        ----------
+        recent :
+            How far back in time to look for conductivity values [s]
+        """
+
         sql = "SELECT conductivity FROM ct WHERE "\
               "(julianday(datetime('now')) - julianday(datetime))*86400 <= ?"
         return self.db.execute(sql, (recent,)).fetchone()[0] > cfg.ct_cond_out_of_water

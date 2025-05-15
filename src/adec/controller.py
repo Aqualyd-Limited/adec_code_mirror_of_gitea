@@ -40,8 +40,9 @@ class Activity:
 
 
 db = None
+sig100 = None
 
-def run():
+def main():
     """Overall control of the ADEC.
 
     0. Monitor the depth and when it stabilises at a programmed depth start a calibration process
@@ -97,10 +98,11 @@ def run():
         ip = utils.get_nortek_ip()
         if len(ip):
             logging.info('Using nortek on relay %d for depth data', relay)
-            np = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
+            sig100 = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
             # TODO the subprocess could fail without starting a nortek, so need
             # to cope with that.
             depth_nortek_relay = relay
+            break
         else:
             lib8relind.set(cfg.nortek_stack, relay, 0)
 
@@ -150,13 +152,14 @@ def run():
                 logging.info('Starting calibration at requested depth of %.1f m '\
                              '(true depth is %.1f m)', tt, depth_now)
 
-               # to ensure we don't calibrate at this depth again
+                # to ensure we don't calibrate at this depth again
                 targets.remove(tt)
 
                 # do cal process
 
-                # Shift the currently on nortek to the front of the list of norteks to
-                # calibrate
+                # First one to calibrate is the one that is already on (it is
+                # being used to obtain depth and currents), so put it first
+                # in the list
                 nortek_relays = cfg.nortek_relays
                 nortek_relays.remove(depth_nortek_relay)
                 nortek_relays.insert(0, depth_nortek_relay)
@@ -172,7 +175,7 @@ def run():
                     if len(ip) > 0:
                         logging.info('Calibrating Nortek at IP %s', ip[0])
                         # run the separate nortek program
-                        np = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
+                        sig100 = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
                         # wait for the nortek to start pinging
                         sleep(15)
 
@@ -180,7 +183,7 @@ def run():
                         # p.map_beam()
 
                         # nicely shutdown the nortek
-                        np.send_signal(signal.SIGINT)
+                        sig100.send_signal(signal.SIGINT)
                         sleep(5)
                     else:
                         logging.error('No Nortek found on relay %d', relay)
@@ -193,15 +196,23 @@ def run():
                              '%d calibration depths remaining', tt, len(targets))
 
                 # Turn on the nortek that provides depth and start it running
-                # XXXXXXXXXXXXXXX
+                lib8relind.set(cfg.nortek_stack, depth_nortek_relay, 1)
+                ip = utils.get_nortek_ip()
+                if len(ip):
+                    sig100 = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
+                else:
+                    logging.error('Did not refind the nortek that provides depth data')
 
                 # go back to waiting after the calibration.
                 activity.set(state.WAITING)
 
 
 def cleanup():
-    # TODO
-    # stop norteks running here?
+    if sig100:
+        sig100.send_signal(signal.SIGINT)
+        sleep(5)
+        nortek.turn_all_off()
+
     if db:
         logging.info('Closing database connection')
         db.close()
@@ -215,7 +226,7 @@ if __name__ == "__main__":
 
     try:
         logging.info('Starting the controller program')
-        run()
+        main()
     except KeyboardInterrupt:
         logging.info('Caught keyboard interrupt')
     except Exception as err:

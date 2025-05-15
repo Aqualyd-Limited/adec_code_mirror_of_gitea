@@ -12,7 +12,7 @@ import nortek
 
 def signal_handler(nor_control, sig, frame):
     """Catch signals."""
-    logging.info('Caught signal to end')
+    logging.info('Caught signal to shutdown Nortek Signature100')
     nor_control.finish()
     sys.exit(0)
 
