@@ -80,6 +80,10 @@ pitch_limit = 15  # [deg]
 height_limit_min = 0.0  # [m]
 height_limit_max = 0.3  # [m]
 
+# If a requested platform movement results in linear actuator movements
+# of less than this, the platform won't move
+movement_tolerance = 0.0025  # [m]
+
 linear_stack = relays['linear_1'].stack
 linear_relays = [relays[r].relay for r in ['linear_1', 'linear_2', 'linear_3']]
 

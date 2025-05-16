@@ -95,6 +95,11 @@ class Platform():
         _, _, end_len = Platform.calcLinearLengths(pitch, roll, height)
 
         change = np.numpy(start_len) - np.numpy(end_len)
+
+        if np.all(change <= cfg.movement_tolerance):
+            logging.debug('Already very close to requested attitude, not moving')
+            return
+
         sort_i = np.argsort(change)
 
         plan = []
