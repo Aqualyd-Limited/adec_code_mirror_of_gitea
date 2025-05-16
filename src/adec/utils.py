@@ -270,8 +270,13 @@ class database:
         """
 
         sql = "SELECT conductivity FROM ct WHERE "\
-              "(julianday(datetime('now')) - julianday(datetime))*86400 <= ?"
-        return self.db.execute(sql, (recent,)).fetchone()[0] > cfg.ct_cond_out_of_water
+              "(julianday(datetime('now')) - julianday(datetime))*86400 <= ? "\
+              "ORDER BY datetime DESC"
+        c = self.db.execute(sql, (recent,)).fetchone()
+        if c is None:
+            return False
+        else:
+            return c[0] > cfg.ct_cond_out_of_water
 
 
     def add_ping_metadata(self, r):
