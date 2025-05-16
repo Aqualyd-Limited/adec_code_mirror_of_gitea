@@ -119,15 +119,15 @@ def main():
         if depth_now is None:
             logging.info('No recent depth information available, waiting')
             activity.set(state.WAITING)
-            w.stow()  # we don't know the depth, so do this to be sure it
-            # p.goto_position('retract')  # TODO !!!
+            w.stow()  # we don't know the depth, so do this to be sure
+            p.goto_position('retract')
             sleep(wait_shallow)
             continue
 
         if activity == state.WAITING and depth_now < shallow_depth:
             logging.info('At shallow depth (%.1f m), waiting', depth_now)
             w.stow()
-            # p.goto_position('retract')  # TODO !!!
+            p.goto_position('retract')
             activity.set(state.WAITING)
             sleep(wait_shallow)
             continue
@@ -145,7 +145,7 @@ def main():
             logging.info('Calibrating')
 
             w.deploy()
-            # p.goto_position('calibrate')  # TODO !!!
+            p.goto_position('calibrate')
 
             # Which target depth are we at?
             target = [t for t in targets if abs(t-depth_mean) < depth_tol]
