@@ -56,14 +56,14 @@ def display_data():
         if lib8relind.get(cfg.mechanical_relays_stack, i):
             name = [k for k, v in cfg.relays.items()
                     if v == cfg.rs(cfg.mechanical_relays_stack, i)]
-            tree.insert("", "end", values=(name[0]+' relay', 'on'))
+            tree.insert("", "end", values=(name[0]+' power', 'on'))
 
     relay = SM16relind.SM16relind(cfg.solid_state_relays_stack)
     for i in range(1, 17):
         if relay.get(i):
             name = [k for k, v in cfg.relays.items()
                     if v == cfg.rs(cfg.solid_state_relays_stack, i)]
-            tree.insert("", "end", values=(name[0]+' relay', 'on'))
+            tree.insert("", "end", values=(name[0]+' power', 'on'))
 
     root.after(query_interval, display_data)
 
