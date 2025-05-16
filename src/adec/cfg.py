@@ -83,6 +83,22 @@ height_limit_max = 0.3  # [m]
 linear_stack = relays['linear_1'].stack
 linear_relays = [relays[r].relay for r in ['linear_1', 'linear_2', 'linear_3']]
 
+# Geometry of the ADEC platform and the actuator attachment points
+actuatorMinLength = 0.42  # [m]
+actuatorStroke = 0.200  # [m]
+actuatorMaxLength = actuatorMinLength + actuatorStroke  # [m]
+
+# Coordinates of the actuator connections to the base (x,y,z) [m]
+actBase = [[ 0.0,    0.0,    0.0],  # act 1
+           [ 0.5911, 1.0239, 0.0],  # act 2
+           [-0.5911, 1.0239, 0.0]] # act 3
+
+# Coordinates of the actuator connections to the platform (x,y) [m]
+actPlatform = [[ 0.0,    -0.3800],   # act 1
+               [ 0.3594,  0.5875],   # act 2
+               [-0.3594,  0.5875]]  # act 3 (x,y) [m]
+
+
 #######################################
 # CT sensor
 

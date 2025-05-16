@@ -1,5 +1,6 @@
 import cfg
 import logging
+import numpy as np
 import linear
 import utils
 from collections import namedtuple
@@ -22,6 +23,32 @@ class Platform():
         # and get their IP addresses.
         self.act = {name: linear.Linear(name, '') for name in cfg.stf_label}
 
+    def beam_map(self, pitch_extent: float, roll_extent: float, pattern='cross'):
+        """Move the platform to map the beam.
+
+        Parameters
+        ----------
+        pitch_extent :
+            Maximum pitch to move the platform to
+        roll_extent :
+            Maximum roll to move the platform to
+        pattern : str
+            The movement pattern.
+        """
+        match pattern:
+            case 'cross':
+                self._startup()
+                self.goto(0.0, 0.0, powered=True)
+                self.goto(0.0, roll_extent, powered=True)
+                self.goto(pitch_extent, 0.0, powered=True)
+                self.goto(-pitch_extent, 0.0, powered=True)
+                self.goto(0.0, -roll_extent, powered=True)
+                self.goto(0.0, 0.0, powered=True)
+                self._shutdown()
+            case '_':
+                logging.error('Unknown beam mapping pattern (%s)', pattern)
+
+
     def goto_position(self, position: str):
         """Goto a named platform position."""
         match position:
@@ -35,8 +62,14 @@ class Platform():
             case _:
                 logging.warning('Requested goto position (%s) is not supported', position)
 
-    def goto(self, pitch: float, roll: float, height: float):
-        """Goto a specified position."""
+    def goto(self, pitch: float, roll: float, height: float, powered=False):
+        """Goto a specified position.
+
+        Parameters
+        ----------
+        powered :
+            If True, don't try to startup or shutdown the actuators
+        """
 
         # Is the requested position achievable?
         valid = True
@@ -56,20 +89,21 @@ class Platform():
             return
 
         # Where are we now?
-        pos = self.at()  # doesn't need the motors turned on
+        start_len = self.at()  # doesn't need the motors turned on
 
-        # Plan on how to move (one actuator at a time?)
+        # Plan on how to move (one actuator at a time, shortest first)
+        _, _, end_len = Platform.calcLinearLengths(pitch, roll, height)
 
-        plan = [plan_step('1', 0.1),
-                plan_step('2', 0.2),
-                plan_step('3', 0.15)]
+        change = np.numpy(start_len) - np.numpy(end_len)
+        sort_i = np.argsort(change)
+
+        plan = []
+        for i in sort_i:
+            plan.append(plan_step(i, change[sort_i]))
 
         # Do the movement
-
-        self._startup()  # power up the motors
-
-        for name, a in self.act.items():
-            a.connect()
+        if not powered:
+            self._startup()  # power up the motors
 
         for i, step in enumerate(plan):
             logging.info('Executing step %d of %d: move actuator %s to %f m',
@@ -92,13 +126,15 @@ class Platform():
                     logging.warning('Movement timed out for step %i', i+1)
                     break
                 sleep(0.5)
+                db.add_attitude_data(*a.at())
             logging.info('Finished executing step %d of %d', i+1, len(i))
             a.disable()
 
-        self._shutdown()
+        if not powered:
+            self._shutdown()
 
     def at(self):
-        """Provide the current position.
+        """Provide the current actuator lengths.
 
         Does not require the motor controllers to be powered on.
         """
@@ -108,19 +144,88 @@ class Platform():
         for act_id, act_pos in pos.items():
             logging.debug('Actuator %s is at %.4f m extension', act_id, act_pos)
 
-        # Calculate the platform position from the actuator extensions
-        ppos = pos  # for the moment...
-        roll = -1.0
-        pitch = 1.0
-        height = 50.0
+        return pos
 
-        return platform_pos(pitch, roll, height)
+    def attitudeFromLengths(lengths):
+        """Calculates the attitude from the actuator lengths"""
+
+        # TODO = work out the attitude
+        pitch = 0.0
+        roll = 0.0
+        height = 0.0
+
+        return pitch, roll, height
+
+    @staticmethod
+    def calcLinearLengths(pitch: float, roll: float, height: float):
+        """Calculate the linear actuator lengths.
+
+        Takes inputs of desired platform pitch, roll, and height and calculates
+        the actuator lengths required to achieve that.
+
+        Parameters
+        ----------
+        pitch :
+            XX [deg
+        roll :
+            XXX [deg]
+        height :
+            XXX [m]
+        """
+
+        # initial platform state. z is the elevation of the centre of the platform
+        # when all actuators are fully retracted
+        # TODO - this isn't quite correct
+        z_0 = cfg.actuatorMinLength  # [m]
+
+        actBase = np.array(cfg.actBase)
+        actPlatform = np.array(cfg.actPlatform)
+
+        actExt = []
+        for i in range(3):
+            actExt.append(height + actPlatform[i][0]*np.sin(np.deg2rad(roll))
+                                 + actPlatform[i][1]*np.sin(np.deg2rad(pitch)))
+
+        for i, e in enumerate(actExt):
+            if e < cfg.actuatorMinLength:
+                print(f'Required length for actuator {i+1} is too short at {e:.3f} m.')
+            if e > cfg.actuatorMaxLength:
+                print(f'Required length for actuator {i+1} is too long at {e:.3f} m.')
+
+        # Final end locations
+        actInitial = np.zeros((3, 3))
+        actFinal = np.zeros((3, 3))
+        actLengths = np.zeros(3)
+
+        for i in range(3):
+            initial = np.append(actPlatform[i], z_0)  # x,y,z [m]
+            final = np.array([initial[0]*np.cos(np.deg2rad(roll)),
+                              initial[1]*np.cos(np.deg2rad(pitch)),
+                              height + initial[0]*np.sin(np.deg2rad(roll))
+                                     + initial[1]*np.sin(np.deg2rad(pitch))])  # x,y,z [m]
+            length = np.sqrt((final[0] - actBase[i][0])**2 + (final[1] - actBase[i][1])**2
+                             + (final[2] - actBase[i][2])**2)
+
+            actInitial[i, :] = initial
+            actFinal[i, :] = final
+            actLengths[i] = length
+
+        logging.info(f'To get pitch = {pitch:.1f}°, roll = {roll:.1f}°, height = {height:.3f} m:')
+        for i in range(3):
+            logging.info(f'\tActuator {i+1} length = {actLengths[i]:.3f} m')
+        print('')
+
+        for i in range(3):
+            logging.info(f'Actuator {i+1} extension from retracted = {actLengths[i]-z_0:.3f} m')
+
+        return (actInitial, actFinal, actLengths)
 
 
     def _startup(self):
         """Power on the motor controllers."""
 
         logging.debug('Turning on power to all motor controllers')
+        # TODO use cfg.stf_label, but convert from str to int
         linear.power_on([1, 2, 3])
         sleep(5)  # they need time to start
 
@@ -130,6 +235,7 @@ class Platform():
         # Add the IP address to the existing instances
         for name, ip in stf.items():
             self.act[name].ip = ip
+            self.act[name].connect()
 
 
     def _shutdown(self):

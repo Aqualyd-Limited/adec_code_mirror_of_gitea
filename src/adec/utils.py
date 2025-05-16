@@ -207,6 +207,9 @@ class database:
             self.db.execute('CREATE TABLE IF NOT EXISTS comms '
                             '(datetime PRIMARY KEY, direction, message)')
 
+            self.db.execute('CREATE TABLE IF NOT EXISTS attitude '
+                            '(datetime PRIMARY KEY, pitch, roll, height)')
+
     def execute(self, sql, parameters=()):
         """Execute SQL queries."""
         return self.db.execute(sql, parameters)
@@ -327,6 +330,12 @@ class database:
         with self.db:
             self.db.execute('INSERT INTO comms VALUES(?,?,?)',
                            (get_iso8601_now(), direction, message))
+
+    def add_attitude_data(self, pitch, roll, height):
+        """Add transducer platform attitude data."""
+        with self.db:
+            self.db.execute('INSERT INTO attitude VALUES(?,?,?,?)',
+                           (get_iso8601_now(), pitch, roll, height))
 
     def close(self):
         """Close the connection."""

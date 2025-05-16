@@ -85,7 +85,10 @@ def main():
     w = winch.Winch()
     p = platform.Platform()
 
-    # Pause until we're in the water?
+    # Pause until we're in the water
+    while not db.in_water(cfg.recent_period):
+        logging.info('ADEC not in water')
+        sleep(cfg.status_interval)
 
     # Find and run a nortek - we need this for depth information
     logging.info('Searching for a Nortek to provide depth data')
@@ -179,8 +182,7 @@ def main():
                         # wait for the nortek to start pinging
                         sleep(15)
 
-                        # Then do the beam mapping
-                        # p.map_beam()
+                        p.map_beam()
 
                         # nicely shutdown the nortek
                         sig100.send_signal(signal.SIGINT)
