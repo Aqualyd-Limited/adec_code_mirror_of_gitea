@@ -21,6 +21,7 @@ def run():
     logging.info('Opening database')
     db = utils.database(cfg.db_file)
 
+    # Pause until we're in water
     while not db.in_water(cfg.recent_period):
         logging.info('ADEC not in water')
         sleep(cfg.status_interval)
@@ -76,15 +77,20 @@ def run():
             adec_activity = ''
 
         # Format into a concise text string
-        msg = ','.join([utils.get_iso8601_now(), env_current, env_temp, env_humidity,
+        msg = ','.join(['$PADEC', utils.get_iso8601_now(), env_current, env_temp, env_humidity,
                         ct_temp, ct_salinity, depth, adcp_east, adcp_north, adec_activity])
+        msg += '*'
+        msg += utils.NMEAchecksum(msg[1:])
 
         # And send it
-        logging.info('Sending %d byte message: "%s"', len(msg), msg)
-        ser.write(msg.encode('ASCII'))
+        if db.in_water(cfg.recent_period):
+            logging.info('Sending %d byte message: "%s"', len(msg), msg)
+            ser.write(msg.encode('ASCII'))
 
-        # Keep a db record of what was sent to the surface
-        db.add_comms_data(self, 'up', msg)
+            # Keep a db record of what was sent to the surface
+            db.add_comms_data(self, 'up', msg)
+        else:
+            logging.info('ADEC has come out of the water')
 
         sleep(cfg.status_interval)
 

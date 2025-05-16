@@ -341,6 +341,19 @@ class database:
         """Close the connection."""
         self.db.close()
 
+def NMEAchecksum(sentence: str) -> str:
+    """Calculates the NMEA checksum for a given sentence.
+
+    Parameters
+    ----------
+    sentence:
+        The NMEA sentence string without the '$' and trailing '*'.
+
+    """
+    checksum = 0
+    for char in sentence:
+        checksum ^= ord(char)
+    return f"{checksum:02X}"
 
 def setupLogging(log_dir, label, level=logging.INFO):
     """Set up info, warning, and error message logger to a file and to the console."""
