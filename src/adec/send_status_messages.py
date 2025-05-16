@@ -90,7 +90,7 @@ def run():
             # Keep a db record of what was sent to the surface
             db.add_comms_data(self, 'up', msg)
         else:
-            logging.info('ADEC has come out of the water')
+            logging.info('ADEC has come out of the water, no message sent')
 
         sleep(cfg.status_interval)
 

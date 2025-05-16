@@ -16,9 +16,6 @@ ct_measurement = namedtuple('ct_measurement', ['model', 'serial', 'conductivity'
                          'conductance', 'rawcond0', 'zamp', 'exrawtemp', 'inrawtemp',
                          'usedrange'])
 
-# TODO
-# Make serial port and baudrate configurable
-
 db = None
 ser = None
 

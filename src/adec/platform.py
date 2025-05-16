@@ -230,8 +230,7 @@ class Platform():
         """Power on the motor controllers."""
 
         logging.debug('Turning on power to all motor controllers')
-        # TODO use cfg.stf_label, but convert from str to int
-        linear.power_on([1, 2, 3])
+        linear.power_on(cfg.stf_label)
         sleep(5)  # they need time to start
 
         # Find the IP address of the motor controllers

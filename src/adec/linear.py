@@ -15,6 +15,12 @@ import logging
 relay = SM16relind.SM16relind(cfg.linear_stack)
 
 def power_on(names: list):
+    """
+    Parameters
+    ----------
+    names :
+        List of int or int'able str
+    """
     for r in names:
         relay.set(int(r), 1)
         time.sleep(0.5)
