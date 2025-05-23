@@ -383,4 +383,4 @@ def setupLogging(log_dir, label, level=logging.INFO):
     console.setFormatter(formatter)
     logger.addHandler(console)
 
-    logging.info('Log file is %s', logger_filename)
+    # logging.info('Log file is %s', logger_filename)
