@@ -9,6 +9,8 @@ OFF = '\033[27m'  # unhighlight
 
 def main(args):
 
+    print(f'Reverse colour means that relay is {ON}on{OFF}')
+
     print('Mechanical relays:  ', end='')
     for i in range(1, 9):
         if lib8relind.get(4, i):
