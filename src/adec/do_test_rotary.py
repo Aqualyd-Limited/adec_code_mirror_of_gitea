@@ -8,7 +8,7 @@ import cfg
 import lib8relind
 
 # rotary actuators are relays 8 (rot 1) and 7 (rot 2)
-lib8relind.set(4, 8, 1)
+lib8relind.set(cfg.r1_stack, cfg.r1_relay, 1)
 sleep(2.0)  # need to wait this time for the motor to power on.
 
 rot = rotary.Rotary(cfg.rotary_port1, level=logging.DEBUG)
@@ -38,4 +38,4 @@ rot.close()
 
 sleep(1.0)
 
-lib8relind.set(4, 8, 0)
+ib8relind.set(cfg.r1_stack, cfg.r1_relay, 0)
