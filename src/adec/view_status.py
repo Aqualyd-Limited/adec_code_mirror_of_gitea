@@ -1,3 +1,7 @@
+"""
+A simple GUI to display ADEC status that runs on the internal ADEC
+computer. Most data shown comes from the sqlite database.
+"""
 import tkinter as tk
 import sqlite3
 from tkinter import ttk
