@@ -19,6 +19,8 @@ run_nortek_program = programDir/'run_sig100.py'
 
 mission_plan_file = projectDir/'mission_plan.toml'
 
+adec_controller_program = programDir/'controller.py'
+
 # Make the various directories, if not already done.
 os.makedirs(logDirectory, exist_ok=True)
 os.makedirs(dbDirectory, exist_ok=True)
