@@ -53,11 +53,11 @@ class Platform():
         """Goto a named platform position."""
         match position:
             case 'swap':  # For swapping the transducer plate
-                self.goto(0.0, 0.0, 0.400)
-            case 'retract':  # For deployment and retrieval
-                self.goto(0.0, 0.0, 0.0)
-            case 'calibrate':  # Ready for calibration
                 self.goto(0.0, 0.0, 0.200)
+            case 'retract':  # For deployment and retrieval
+                self.goto(0.0, 0.0, 0.050)
+            case 'calibrate':  # Ready for calibration
+                self.goto(0.0, 0.0, 0.100)
 
             case _:
                 logging.warning('Requested goto position (%s) is not supported', position)
@@ -94,7 +94,9 @@ class Platform():
         # Plan on how to move (one actuator at a time, shortest first)
         _, _, end_len = Platform.calcLinearLengths(pitch, roll, height)
 
-        change = np.numpy(start_len) - np.numpy(end_len)
+        print(start_len)
+        print(end_len)
+        change = np.array(start_len) - np.array(end_len)
 
         if np.all(change <= cfg.movement_tolerance):
             logging.debug('Already very close to requested attitude, not moving')

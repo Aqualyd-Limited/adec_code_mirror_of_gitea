@@ -4,6 +4,7 @@
 import linear
 from time import sleep
 import utils
+import cfg
 
 # Turn on 48V power supply
 # rel.set(16, 1)
