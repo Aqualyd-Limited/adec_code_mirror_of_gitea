@@ -1,3 +1,4 @@
+#!/home/adec/venvs/adec/bin/python
 """
 A simple GUI to display ADEC status that runs on the internal ADEC
 computer. Most data shown comes from the sqlite database.

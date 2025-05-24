@@ -11,10 +11,12 @@ import platform
 
 def main():
     utils.setupLogging(cfg.logDirectory, 'adec')
+    desc = 'Use this program to raise and lower the transducer platform, to '\
+            'tell the system to start and stop operating, and to shut the '\
+            'ADEC computer down prior to turning off the power.'
     try:
         # Parse the command line arguments
-        parser = ArgumentParser(prog='ADEC',
-                                description='A program to control the ADEC system')
+        parser = ArgumentParser(description=desc)
         group = parser.add_mutually_exclusive_group()
         group.add_argument('-r', '--raise_platform', action='store_true',
                             help='Raise the platform (for deployment')
