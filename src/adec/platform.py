@@ -94,8 +94,6 @@ class Platform():
         # Plan on how to move (one actuator at a time, shortest first)
         _, _, end_len = Platform.calcLinearLengths(pitch, roll, height)
 
-        print(start_len)
-        print(end_len)
         change = np.array(start_len) - np.array(end_len)
 
         if np.all(change <= cfg.movement_tolerance):
@@ -144,12 +142,14 @@ class Platform():
         """Provide the current actuator lengths.
 
         Does not require the motor controllers to be powered on.
+
+        Returns a list of lengths, ordered by act 1, 2, and then 3
         """
 
-        pos = {k: v.at() for k, v in self.act.items()}
+        pos = [v.at() for k, v in sorted(self.act.items())]
 
-        for act_id, act_pos in pos.items():
-            logging.debug('Actuator %s is at %.4f m extension', act_id, act_pos)
+        for i, act_pos in enumerate(pos):
+            logging.debug('Actuator %s is at %.4f m extension', i, act_pos)
 
         return pos
 
@@ -220,7 +220,6 @@ class Platform():
         logging.info(f'To get pitch = {pitch:.1f}°, roll = {roll:.1f}°, height = {height:.3f} m:')
         for i in range(3):
             logging.info(f'\tActuator {i+1} length = {actLengths[i]:.3f} m')
-        print('')
 
         for i in range(3):
             logging.info(f'Actuator {i+1} extension from retracted = {actLengths[i]-z_0:.3f} m')
