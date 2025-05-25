@@ -11,7 +11,7 @@ import lib8relind
 lib8relind.set(cfg.r1_stack, cfg.r1_relay, 1)
 sleep(2.0)  # need to wait this time for the motor to power on.
 
-rot = rotary.Rotary(cfg.rotary_port1, level=logging.DEBUG)
+rot = rotary.Rotary(cfg.rotary_port1)
 
 rot.open()
 
