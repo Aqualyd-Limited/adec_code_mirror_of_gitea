@@ -24,9 +24,9 @@ def main():
                             help='Lower the platform (for swapping)')
         group.add_argument('-g', '--go', action='store_true',
                             help='Go for deployment (start the controller)')
-        group.add_argument('-p', '--stop', action='store_true',
+        group.add_argument('-s', '--stop', action='store_true',
                             help='Stop the deployment controller')
-        group.add_argument('-s', '--shutdown', action='store_true',
+        group.add_argument('--shutdown', action='store_true',
                             help='Shutdown the entire ADEC system')
 
         args = parser.parse_args()
@@ -48,7 +48,6 @@ def main():
             sys.exit(0)
         if args.shutdown:
             subprocess.call(['sudo', 'shutdown', '-h', 'now'])
-            sys.exit(0)
 
         parser.print_help()
 
