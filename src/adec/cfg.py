@@ -108,7 +108,7 @@ actPlatform = [[ 0.0,    -0.3800],   # act 1
 #######################################
 # CT sensor
 
-# ct_port = '/dev/ttyUSB2'  # RS232 comms
+# ct_port = '/dev/ttySC3'
 ct_port = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LF6Q7-if00-port0'
 ct_baudrate = 9600
 
@@ -124,7 +124,8 @@ ct_cond_out_of_water = 0.05
 #######################################
 # Rotary actuators
 
-# rotary_port1 = '/dev/ttyUSB0'  # RS232 comms
+# rotary_port1 = '/dev/ttySC2'
+# rotary_port2 = '/dev/ttySC0'
 rotary_port1 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LF3D6-if00-port0'
 rotary_port2 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LND01-if00-port0'
 
