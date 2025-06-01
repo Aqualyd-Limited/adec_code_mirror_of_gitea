@@ -81,7 +81,7 @@ def run():
         msg = ','.join(['$PADEC', utils.get_iso8601_now(), env_current, env_voltage, env_temp, env_humidity,
                         ct_temp, ct_salinity, depth, adcp_east, adcp_north, adec_activity])
         msg += '*'
-        msg += utils.NMEAchecksum(msg[1:])
+        msg += utils.NMEAchecksum(msg[1:-1])
 
         # And send it
         if db.in_water(cfg.recent_period):
