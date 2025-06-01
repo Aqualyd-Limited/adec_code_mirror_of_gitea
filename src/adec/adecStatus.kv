@@ -3,17 +3,21 @@
 # This is a template for a Kivy Label that shows the name of a status variable
 <NameLabel@Label>:
     text_size: self.size
-    font_size: 30
     halign: 'right'
     valign: 'middle'
+    size_hint: 1, 0.1
+    font_size: self.width/15
 
 # This is a template for a Kivy Label that shows the value of a status variable
 <ValueLabel@Label>:
     text_size: self.size
-    font_size: 50
     text: '---'
     halign: 'center'
     valign: 'middle'
+    size_hint: 1, 0.1
+    font_size: self.width/10
+    markup: True
+
 
 # This defines the ADEC status app GUI
 <statusDisplay>:

@@ -125,8 +125,8 @@ class statusDisplay(FloatLayout):
     
         self.ids.water_temp.text = f'{water_temp:.1f} °C'
         self.ids.water_salinity.text = f'{water_salinity:.1f} PSU'
-        self.ids.current_ns.text = f'{current_ns:.2f} m/s'
-        self.ids.current_ew.text = f'{current_ew:.2f} m/s'
+        self.ids.current_ns.text = f'{current_ns:.2f} m s[sup]-1[/sup]'
+        self.ids.current_ew.text = f'{current_ew:.2f} m s[sup]-1[/sup]'
         
         self.ids.batt_voltage.text = f'{batt_voltage:.1f} V'
         self.ids.batt_current.text = f'{batt_current:.1f} A'
