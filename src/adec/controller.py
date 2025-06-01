@@ -9,7 +9,7 @@ import numpy as np
 import cfg
 import logging
 from time import sleep, monotonic
-import platform
+import adec_platform
 import winch
 import tomllib
 import lib8relind
@@ -83,7 +83,7 @@ def main():
 
     # Things that will be controlled
     w = winch.Winch()
-    p = platform.Platform()
+    p = adec_platform.Platform()
 
     # Pause until we're in the water
     while not db.in_water(cfg.recent_period):
