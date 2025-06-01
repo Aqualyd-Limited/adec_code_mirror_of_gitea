@@ -2,6 +2,7 @@ from collections import deque
 import queue
 import threading
 from time import sleep
+import csv
 
 import datetime as dt
 
@@ -32,7 +33,7 @@ serial_port_baudrate = 9600  # set by the Kongsberg modem
 plt.rcParams['font.size'] = 20
 
 # Queue for inter-thread communication
-queue = queue.Queue()
+msg_queue = queue.Queue()
 
 def now():
     return dt.datetime.now(dt.UTC)
@@ -46,6 +47,8 @@ class statusDisplay(FloatLayout):
         # Storage for the depth data
         self.timestamps = deque([])
         self.depths = deque([])
+
+        self.last_data_time = None
 
         self.create_plot(self.timestamps, self.depths)
 
@@ -72,21 +75,42 @@ class statusDisplay(FloatLayout):
         self.ax.set_facecolor(plotBackgroundColour)
 
 
-    def check_queue(self, dt: float) -> None:
+    def check_queue(self, since: float) -> None:
         """Checks message queue, parses, and sends data to the GUI update function."""
-        while not queue.empty():
-            try:
-                message = queue.get(block=False)
-            except queue.Empty:
-                # This makes the depth plot move with time even if there is no new data
-                self.update_xaxis()
-                self.update_ago()
-            else:
-                # parse the message
-                
+        try:
+            message = msg_queue.get(block=False)
+        except queue.Empty:
+            # Make the depth plot move with time even if there is no new data
+            self.update_xaxis()
+            self.update_time_since()
+        else:
+            # parse the message
+            if not (len(message) >= 6 and message[:6] == '$PADEC' and checksumPassed(message)):
+                Logger.warning('Received message did not pass checks')
+                return
+
+            parts = list(csv.reader([message[:-3]]))[0]
+                       
+            if len(parts) >= 12:
+                now = dt.datetime.fromisoformat(parts[1])
+                env_current = float(parts[2])
+                env_voltage = float(parts[3])
+                env_temp = float(parts[4])
+                env_humidity = float(parts[5])
+                ct_temp = float(parts[6])
+                ct_salinity = float(parts[7])
+                depth = float(parts[8])
+                adcp_east = float(parts[9])
+                adcp_north = float(parts[10])
+                adec_activity = parts[11][:-3]  # remove the NMEA checksum
+
                 # update the GUI
-                self.add_depth(now(), message)
-                self.update_values(now(), 'WAITING', 1, 2, 3, 4, 5, 6, 7, 8)
+                self.last_data_time = now
+                self.update_depth(now, depth)
+                self.update_values(now, adec_activity, ct_temp, ct_salinity, adcp_north, adcp_east,
+                                env_voltage, env_current, env_temp, env_humidity)
+            else:
+                Logger.warning('ADEC message did not contain the expected number of data values')
 
     def update_values(self, time: dt.datetime, state: str,
                       water_temp: float, water_salinity: float, 
@@ -96,20 +120,20 @@ class statusDisplay(FloatLayout):
         """Updates the numeric/text values shown in the GUI."""
         
         self.ids.message_time.text = time.strftime('%Y-%m-%d %H:%M:%S %Z')
-        self.update_ago()
+        self.update_time_since()
         self.ids.state.text = state
     
         self.ids.water_temp.text = f'{water_temp:.1f} °C'
         self.ids.water_salinity.text = f'{water_salinity:.1f} PSU'
-        self.ids.current_ns.text = f'{current_ns:.1f} m/s'
-        self.ids.current_ew.text = f'{current_ew:.1f} m/s'
+        self.ids.current_ns.text = f'{current_ns:.2f} m/s'
+        self.ids.current_ew.text = f'{current_ew:.2f} m/s'
         
         self.ids.batt_voltage.text = f'{batt_voltage:.1f} V'
         self.ids.batt_current.text = f'{batt_current:.1f} A'
         self.ids.int_temp.text = f'{int_temp:.1f} °C'
         self.ids.int_humidity.text = f'{int_humidity:.1f} %'
 
-    def add_depth(self, t: dt.datetime, d: float) -> None:
+    def update_depth(self, t: dt.datetime, d: float) -> None:
         """Add a new point to the depth plot."""
         # Remove old data if too old
         while len(self.timestamps) > 0 and now() - self.timestamps[0] > dt.timedelta(minutes=maxDataAge):
@@ -125,9 +149,10 @@ class statusDisplay(FloatLayout):
         self.update_xaxis()
         self.fig.canvas.draw()
 
-    def update_ago(self) -> None:
-        pass
-        # self.ids.ago.text = ''
+    def update_time_since(self) -> None:
+        if self.last_data_time is not None:
+            elapsed = (now() - self.last_data_time).total_seconds()
+            self.ids.time_since.text = f'({elapsed:.0f} s ago)'
 
     def update_xaxis(self) -> None:
         self.ax.set_xlim(now()-dt.timedelta(minutes=maxDataAge), now())
@@ -148,7 +173,7 @@ def serial_listen() -> None:
                     while True:
                         line = s.readline()
                         if line:
-                            queue.put(line)
+                            msg_queue.put(line)
                         else:
                             sleep(0.5)
             except (ValueError, serial.SerialException) as e:
@@ -164,11 +189,50 @@ def serial_listen() -> None:
 def simulate_ADEC_messages() -> str:
     """"Simulate some ADEC data for testing and development."""
 
+    env_current = 0.567
+    env_voltage = 14.3
+    env_temp = 26.4
+    env_humidity = 56.3
+    ct_temp = -0.5
+    ct_salinity= 35.2
+    adcp_east = 0.543
+    adcp_north = 0.03
+    adec_activity = 'WAITING'
+
     while True:
-        depth = range(0,1000,10)
+        depth = range(0, 1000, 10)
         for d in depth:
-            queue.put(d)
-            sleep(2.0)
+            now = dt.datetime.now(dt.timezone.utc).isoformat(
+                sep=' ', timespec='milliseconds').replace('+00:00', 'Z')
+            msg = ','.join(['$PADEC', now, str(env_current), str(env_voltage), str(env_temp),
+                            str(env_humidity), str(ct_temp), str(ct_salinity), str(d), 
+                            str(adcp_east), str(adcp_north), adec_activity])
+            msg += '*'
+            msg += NMEAchecksum(msg[1:-1])
+            msg_queue.put(msg)
+            sleep(5.0)
+
+def checksumPassed(m: str) -> bool:
+    if len(m) >= 4:
+        if NMEAchecksum(m[1:-3]) == m[-2:]:
+            return True
+    return False
+
+
+def NMEAchecksum(sentence: str) -> str:
+    """Calculates the NMEA checksum for a given sentence.
+
+    Parameters
+    ----------
+    sentence:
+        The NMEA sentence string without the '$' and trailing '*'.
+
+    """
+    checksum = 0
+    for char in sentence:
+        checksum ^= ord(char)
+    return f"{checksum:02X}"
+
 
 class adecStatusApp(App):
     """Build and run the ADEC stats app."""
