@@ -362,7 +362,6 @@ def NMEAchecksum(sentence: str) -> str:
 
 def setupLogging(log_dir, label, level=logging.INFO):
     """Set up info, warning, and error message logger to a file and to the console."""
-    now = datetime.now(timezone.utc)
     logger_filename = Path(log_dir)/Path('log_' + label)
     logger = logging.getLogger('')
     logger.setLevel(level)
