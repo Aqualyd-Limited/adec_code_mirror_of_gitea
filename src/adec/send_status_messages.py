@@ -89,7 +89,7 @@ def run():
             ser.write(msg.encode('ASCII'))
 
             # Keep a db record of what was sent to the surface
-            db.add_comms_data(self, 'up', msg)
+            db.add_comms_data('up', msg)
         else:
             logging.info('ADEC has come out of the water, no message sent')
 
