@@ -93,6 +93,12 @@
                     id: int_humidity
         BoxLayout:  # used for the depth plot
             id: depth_plot
+        Label:  # used for messages
+            id: status_text
+            text_size: root.width, None
+            size: self.texture_size
+            halign: 'left'
+            size_hint: 1, 0.1
         Button:
             text: 'Close'
             on_press: app.stop()

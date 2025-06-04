@@ -7,7 +7,7 @@ import csv
 import datetime as dt
 
 from kivy.logger import Logger, LOG_LEVELS
-from kivy.utils import platform
+from kivy.utils import platform as kivy_platform
 from kivy_garden.matplotlib.backend_kivyagg import FigureCanvasKivyAgg
 from kivy.app import App
 from kivy.clock import Clock
@@ -19,14 +19,21 @@ import matplotlib.dates as mdates
 # Reduce log info. This comes from kivy setting up a Python logger and then matplotlib's
 # logging is activated from that. Some log messages are produced before we get to here, so 
 # will still see some debug output when run.
-Logger.setLevel(LOG_LEVELS['warning'])
+Logger.setLevel(LOG_LEVELS['info'])
 plt.set_loglevel('WARN')
 
+# TODO
+# - add a GUI configuration page? 
+# - make the depth plot auto range for the y-axis? Or make it zoomable by the user?
+# - add ability for any status variable can be plotted? Another page or replace depth plot?
+
 # Configuration things
+# Serial port selection is done automatically if set to an empty string.
+# Set it to 'simulate' and messages will be internally generated
+serial_port_name = ''
 maxDataAge = 5  # how much depth data to show in the plot [minutes]
 maxPlotDepth = 1500  # max depth shown in plot [m]
 plotBackgroundColour = (0.8, 0.8, 0.8)  # Any Matplotlib colour specification
-serial_port_name = 'COM5'
 serial_port_baudrate = 9600  # set by the Kongsberg modem
 
 # Use a larger font size for the depth plot
@@ -88,8 +95,12 @@ class statusDisplay(FloatLayout):
             self.update_time_since()
         else:
             # Parse the message
-            if not (len(message) >= 6 and message[:6] == '$PADEC' and checksumPassed(message)):
-                Logger.warning('Received message did not pass checks')
+            if len(message) >= 6 and message[:6] != '$PADEC':
+                Logger.warning('Message not of $PADEC type')
+                return
+            if not checksumPassed(message):
+                print(message)
+                Logger.warning('Checksum failed for message')
                 return
 
             # Pull out the ADEC status values, ignoring the $PADEC start and checksum end
@@ -147,34 +158,74 @@ class statusDisplay(FloatLayout):
     def update_xaxis(self) -> None:
         self.ax.set_xlim(now()-dt.timedelta(minutes=maxDataAge), now())
 
-def serial_listen() -> None:
+def find_serial_port() -> str:
+    """Find the ADEC USB/RS422 converter."""
+    not_found_msg = 'No ADEC RS422 USB converter found. Waiting.'
+    not_found_wait = 2  # [s]
+    match kivy_platform:
+        case 'win' | 'linux':
+            import serial.tools.list_ports
+            while True:
+                ports = list(serial.tools.list_ports.grep('USB Serial Port'))
+                for p in ports:
+                    Logger.info('Found serial port %s', p.name)
+                for p in ports:
+                    if p.vid == 0x0403 and p.pid == 0x6001:  # FDTI RS232 & RS422
+                        return p.device
+                Logger.warning(not_found_msg)
+                sleep(not_found_wait)
+        case 'android':
+            from usb4a import usb
+            while True:
+                devices = usb.get_usb_device_list()
+                port_names = [d.getDeviceName() for d in devices if d.getVendorId() == 0x0403 and d.getProductId() == 0x6001]
+                for p in port_names:
+                    Logger.info('Found serial port %s', p)
+                if port_names:
+                    return port_names[0]
+                Logger.warning(not_found_msg)
+                sleep(not_found_wait)
+        case _:
+            return ''
+
+def serial_listen(serial_port_name) -> None:
     """Listen for new ADEC messages and put them onto a queue.
     
-    Run this in a separate thread because it blocks on the serial port.
+    Run this in a separate thread because it blocks on the serial read.
     """
-    simulate_ADEC_messages()
+    if serial_port_name == 'simulate':
+        Logger.info('Using internally simulated ADEC messages')
+        simulate_ADEC_messages()
 
-    match platform:
-        case 'win' | 'linux':
-            import serial
-            while True: # Any errors, just try again
-                try:
-                    with serial.Serial(serial_port_name, serial_port_baudrate) as s:
-                        while True:
-                            line = s.readline()
-                            if line:
-                                msg_queue.put(line)
-                            else:
-                                sleep(0.5)
-                except (ValueError, serial.SerialException) as e:
-                    Logger.warning('PySerial error: %s', e)
-                except Exception as e:
-                    Logger.warning('Unexpected error when receiving serial data: %s', e)
-                sleep(5.0)
-        case 'android':
-            pass
-        case _:
-            pass
+    if not serial_port_name:
+        serial_port_name = find_serial_port()
+
+    Logger.info('Using serial port %s', serial_port_name)
+
+    # Import approrpriate serial libraries in a way that subsequent code
+    # doesn't care which platform it is running on
+    if kivy_platform == 'win' or kivy_platform == 'linux':
+        import serial
+        from serial import Serial as serial_open
+    elif kivy_platform == 'android':
+        from usbserial4a import serial4a as serial
+        from usbserial4a.serial4a import get_serial_port as serial_open
+
+    # Read from serial port and push into queue. Any errors, just wait and start again
+    while True:
+        try:
+            with serial_open(serial_port_name, serial_port_baudrate) as s:
+                while True:
+                    line = s.read_until().rstrip()  # until \n
+                    if line:
+                        msg_queue.put(str(line, encoding='ASCII', errors='replace'))
+                    else:
+                        sleep(0.5)
+        except (ValueError, serial.SerialException) as e:
+            Logger.warning('serial read error: %s', e)
+        except Exception as e:
+            Logger.warning('Unexpected error when receiving serial data: %s', e)
+        sleep(5.0)
 
 def simulate_ADEC_messages() -> str:
     """"Simulate some ADEC data for testing and development."""
@@ -221,7 +272,7 @@ class adecStatusApp(App):
     """Build and run the ADEC stats app."""
     def build(self):
         # Create and start a thread for the function that reads from the serial port
-        t = threading.Thread(target=serial_listen)
+        t = threading.Thread(target=serial_listen, args=(serial_port_name, ))
         t.daemon = True  # makes the thread close when main() ends
         t.start()
 
