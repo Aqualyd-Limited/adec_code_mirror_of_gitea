@@ -13,6 +13,12 @@ from kivy.app import App
 from kivy.clock import Clock
 from kivy.uix.floatlayout import FloatLayout
 
+if kivy_platform == 'android':
+    # This prevents errors when importing the usb4a packages from a thread.
+    from jnius import autoclass
+    autoclass('org.kivy.android.PythonActivity')
+    autoclass('org.kivy.android.PythonService')
+
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 
@@ -61,7 +67,8 @@ class statusDisplay(FloatLayout):
         # Storage for the depth data
         self.timestamps = deque([])
         self.depths = deque([])
-        self.msg_time = None
+        self.ADEC_time = None
+        self.msg_received_time = None
 
         self.create_plot(self.timestamps, self.depths)
 
@@ -109,10 +116,11 @@ class statusDisplay(FloatLayout):
             # If we got the same number of fields from the message as expected in the MsgData tuple, continue
             if len(parts) == len(MsgData._fields):
                 d = MsgData(*parts)
-                self.msg_time = dt.datetime.fromisoformat(d.datetime)
+                ADEC_time = dt.datetime.fromisoformat(d.datetime)
+                self.msg_received_time = now()
                 # update the GUI
-                self.update_depth(self.msg_time, float(d.depth))
-                self.update_values(self.msg_time, d.adec_activity[:-3],
+                self.update_depth(ADEC_time, float(d.depth))
+                self.update_values(ADEC_time, d.adec_activity[:-3],
                                    float(d.ct_temp), float(d.ct_salinity), float(d.adcp_north), float(d.adcp_east),
                                    float(d.env_voltage), float(d.env_current), float(d.env_temp), float(d.env_humidity))
             else:
@@ -139,7 +147,7 @@ class statusDisplay(FloatLayout):
     def update_depth(self, t: dt.datetime, d: float) -> None:
         """Add a new point to the depth plot."""
         # Remove old data if too old
-        while len(self.timestamps) > 0 and now() - self.timestamps[0] > dt.timedelta(minutes=maxDataAge):
+        while len(self.timestamps) > 0 and self.timestamps[-1] - self.timestamps[0] > dt.timedelta(minutes=maxDataAge):
             self.timestamps.popleft()
             self.depths.popleft()
 
@@ -151,8 +159,8 @@ class statusDisplay(FloatLayout):
         self.fig.canvas.draw()
 
     def update_time_since(self) -> None:
-        if self.msg_time is not None:
-            elapsed = (now() - self.msg_time).total_seconds()
+        if self.msg_received_time is not None:
+            elapsed = (now() - self.msg_received_time).total_seconds()
             self.ids.time_since.text = f'({elapsed:.0f} s ago)'
 
     def update_xaxis(self) -> None:
