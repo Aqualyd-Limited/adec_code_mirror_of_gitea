@@ -67,7 +67,6 @@ class statusDisplay(FloatLayout):
         # Storage for the depth data
         self.timestamps = deque([])
         self.depths = deque([])
-        self.ADEC_time = None
         self.msg_received_time = None
 
         self.create_plot(self.timestamps, self.depths)
@@ -116,11 +115,11 @@ class statusDisplay(FloatLayout):
             # If we got the same number of fields from the message as expected in the MsgData tuple, continue
             if len(parts) == len(MsgData._fields):
                 d = MsgData(*parts)
-                ADEC_time = dt.datetime.fromisoformat(d.datetime)
+                # ADEC_time = dt.datetime.fromisoformat(d.datetime)
                 self.msg_received_time = now()
                 # update the GUI
-                self.update_depth(ADEC_time, float(d.depth))
-                self.update_values(ADEC_time, d.adec_activity[:-3],
+                self.update_depth(self.msg_received_time, float(d.depth))
+                self.update_values(self.msg_received_time, d.adec_activity[:-3],
                                    float(d.ct_temp), float(d.ct_salinity), float(d.adcp_north), float(d.adcp_east),
                                    float(d.env_voltage), float(d.env_current), float(d.env_temp), float(d.env_humidity))
             else:
