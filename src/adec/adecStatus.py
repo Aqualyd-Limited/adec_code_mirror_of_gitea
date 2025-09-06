@@ -3,6 +3,7 @@ import queue
 import threading
 from time import sleep
 import csv
+from math import nan, isnan
 
 import datetime as dt
 
@@ -55,6 +56,12 @@ MsgData = namedtuple('ADECstatus', ['datetime',
                                     'ct_temp', 'ct_salinity', 'depth', 'adcp_east', 'adcp_north',
                                     'adec_activity'])
 
+def to_float(value):
+    try:
+        return float(value)
+    except Exception:
+        return nan
+
 def now():
     return dt.datetime.now(dt.UTC)
 
@@ -105,7 +112,6 @@ class statusDisplay(FloatLayout):
                 Logger.warning('Message not of $PADEC type')
                 return
             if not checksumPassed(message):
-                print(message)
                 Logger.warning('Checksum failed for message')
                 return
 
@@ -118,10 +124,10 @@ class statusDisplay(FloatLayout):
                 # ADEC_time = dt.datetime.fromisoformat(d.datetime)
                 self.msg_received_time = now()
                 # update the GUI
-                self.update_depth(self.msg_received_time, float(d.depth))
+                self.update_depth(self.msg_received_time, to_float(d.depth))
                 self.update_values(self.msg_received_time, d.adec_activity[:-3],
-                                   float(d.ct_temp), float(d.ct_salinity), float(d.adcp_north), float(d.adcp_east),
-                                   float(d.env_voltage), float(d.env_current), float(d.env_temp), float(d.env_humidity))
+                                   to_float(d.ct_temp), to_float(d.ct_salinity), to_float(d.adcp_north), to_float(d.adcp_east),
+                                   to_float(d.env_voltage), to_float(d.env_current), to_float(d.env_temp), to_float(d.env_humidity))
             else:
                 Logger.warning('ADEC message did not contain the expected number of data values')
 
@@ -133,15 +139,15 @@ class statusDisplay(FloatLayout):
         self.update_time_since()
         self.ids.state.text = state
     
-        self.ids.water_temp.text = f'{water_temp:.1f} °C'
-        self.ids.water_salinity.text = f'{water_salinity:.1f} PSU'
-        self.ids.current_ns.text = f'{current_ns:.2f} m s[sup]-1[/sup]'
-        self.ids.current_ew.text = f'{current_ew:.2f} m s[sup]-1[/sup]'
+        self.ids.water_temp.text = '---' if isnan(water_temp) else f'{water_temp:.1f} °C'
+        self.ids.water_salinity.text = '---' if isnan(water_salinity) else f'{water_salinity:.1f} PSU'
+        self.ids.current_ns.text = '---' if isnan(current_ns) else f'{current_ns:.2f} m s[sup]-1[/sup]'
+        self.ids.current_ew.text = '---' if isnan(current_ew) else f'{current_ew:.2f} m s[sup]-1[/sup]'
         
-        self.ids.batt_voltage.text = f'{batt_voltage:.1f} V'
-        self.ids.batt_current.text = f'{batt_current:.1f} A'
-        self.ids.int_temp.text = f'{int_temp:.1f} °C'
-        self.ids.int_humidity.text = f'{int_humidity:.1f} %'
+        self.ids.batt_voltage.text = '---' if isnan(batt_voltage) else f'{batt_voltage:.1f} V'
+        self.ids.batt_current.text = '---' if isnan(batt_current) else f'{batt_current:.1f} A'
+        self.ids.int_temp.text = '---' if isnan(int_temp) else f'{int_temp:.1f} °C'
+        self.ids.int_humidity.text = '---' if isnan(int_humidity) else f'{int_humidity:.1f} %'
 
     def update_depth(self, t: dt.datetime, d: float) -> None:
         """Add a new point to the depth plot."""
