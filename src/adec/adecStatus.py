@@ -121,7 +121,6 @@ class statusDisplay(FloatLayout):
             # If we got the same number of fields from the message as expected in the MsgData tuple, continue
             if len(parts) == len(MsgData._fields):
                 d = MsgData(*parts)
-                # ADEC_time = dt.datetime.fromisoformat(d.datetime)
                 self.msg_received_time = now()
                 # update the GUI
                 self.update_depth(self.msg_received_time, to_float(d.depth))
@@ -138,12 +137,12 @@ class statusDisplay(FloatLayout):
         self.ids.message_time.text = time.strftime('%Y-%m-%d %H:%M:%S %Z')
         self.update_time_since()
         self.ids.state.text = state
-    
+
         self.ids.water_temp.text = '---' if isnan(water_temp) else f'{water_temp:.1f} °C'
         self.ids.water_salinity.text = '---' if isnan(water_salinity) else f'{water_salinity:.1f} PSU'
         self.ids.current_ns.text = '---' if isnan(current_ns) else f'{current_ns:.2f} m s[sup]-1[/sup]'
         self.ids.current_ew.text = '---' if isnan(current_ew) else f'{current_ew:.2f} m s[sup]-1[/sup]'
-        
+
         self.ids.batt_voltage.text = '---' if isnan(batt_voltage) else f'{batt_voltage:.1f} V'
         self.ids.batt_current.text = '---' if isnan(batt_current) else f'{batt_current:.1f} A'
         self.ids.int_temp.text = '---' if isnan(int_temp) else f'{int_temp:.1f} °C'
