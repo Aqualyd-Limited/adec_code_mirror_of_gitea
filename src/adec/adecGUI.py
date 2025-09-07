@@ -1,3 +1,4 @@
+#!/home/adec/venvs/adec/bin/python
 import tkinter as tk
 from tkinter import ttk
 import subprocess
@@ -20,6 +21,7 @@ def create_app():
     root = tk.Tk()
     root.title("ADEC controller")
     root.geometry("600x400")
+    root.configure(background='gold1')
 
     style = ttk.Style()
     style.configure("TButton", foreground="blue", background="gray", justify=tk.CENTER,
