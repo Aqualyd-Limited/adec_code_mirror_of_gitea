@@ -2,6 +2,7 @@
 
 import traceback
 import sys
+import signal
 import subprocess
 from enum import Enum
 import utils
@@ -12,6 +13,7 @@ from time import sleep, monotonic
 import platform
 import winch
 import tomllib
+import nortek
 import lib8relind
 
 class state(Enum):
@@ -173,6 +175,9 @@ def main():
                         logging.info('Turning on Nortek relay %d ', relay)
                         lib8relind.set(cfg.nortek_stack, relay, 1)
                         sleep(cfg.nortek_wakeup_time)
+                    else:
+                        logging.info('Nortek to calibrate (on relay %d) is already on '
+                                     '(being used for depth)', relay)
                     ip = utils.get_nortek_ip()
 
                     if len(ip) > 0:
