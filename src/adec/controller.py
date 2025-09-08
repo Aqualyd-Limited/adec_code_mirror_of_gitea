@@ -2,6 +2,7 @@
 
 import traceback
 import sys
+import signal
 import subprocess
 from enum import Enum
 import utils
@@ -12,6 +13,7 @@ from time import sleep, monotonic
 import adec_platform
 import winch
 import tomllib
+import nortek
 import lib8relind
 
 class state(Enum):
@@ -87,7 +89,7 @@ def main():
 
     # Pause until we're in the water
     while not db.in_water(cfg.recent_period):
-        logging.info('ADEC not in water')
+        logging.info('ADEC not in water, checking again in %d s', cfg.status_interval)
         sleep(cfg.status_interval)
 
     # Find and run a nortek - we need this for depth information
@@ -173,6 +175,8 @@ def main():
                         logging.info('Turning on Nortek relay %d ', relay)
                         lib8relind.set(cfg.nortek_stack, relay, 1)
                         sleep(cfg.nortek_wakeup_time)
+                    else:
+                        logging.info('Nortek to calibrate (on relay %d) is already on (being used for depth)', relay)
                     ip = utils.get_nortek_ip()
 
                     if len(ip) > 0:
