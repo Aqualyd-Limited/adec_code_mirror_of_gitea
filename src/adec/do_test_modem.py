@@ -17,7 +17,7 @@ ser.write('test!'.encode('ASCII'))
 # Listen for data received by the modem
 while True:
 	b = ser.read(100)
-	print(b.decode('ASCII')
+	print(b.decode('ASCII'))
 	sleep(1)
 
 ser.close()
