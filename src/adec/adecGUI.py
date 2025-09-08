@@ -18,7 +18,7 @@ def create_app():
     """A simple GUI to control ADEC functions."""
     root = tk.Tk()
     root.title("ADEC controller")
-    root.geometry("600x400")
+    root.geometry("1000x800")
     root.configure(background='gold1')
 
     style = ttk.Style()
