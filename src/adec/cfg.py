@@ -119,7 +119,7 @@ ct_relay = relays['ct_sensor'].relay
 # Seawater is around 50 mS/cm, freshwater is 0.5 to 1.5. Pure water
 # is around 0.0
 ct_cond_out_of_water = 0.05
-# ct_cond_out_of_water = 0.00  # for testing in air
+# ct_cond_out_of_water = -1.00  # for testing in air
 
 #######################################
 # Rotary actuators
