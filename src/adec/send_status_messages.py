@@ -43,13 +43,13 @@ def run():
         # Get status info from the database
         sql = 'SELECT current, voltage, temperature, humidity FROM environment ' + where
         r = db.execute(sql, (recent,)).fetchone()
-        if r and len(r) >= 3:
+        if r and len(r) >= 4:
             env_current = f'{r[0]:.2f}'
             env_voltage = f'{r[1]:.2f}'
             env_temp = f'{r[2]:.1f}'
             env_humidity = f'{r[3]:.0f}'
         else:
-            env_current = env_temp = env_humidity = ''
+            env_current = env_voltage = env_temp = env_humidity = ''
 
         sql = 'SELECT temperature, salinity FROM ct ' + where
         r = db.execute(sql, (recent,)).fetchone()
@@ -80,17 +80,15 @@ def run():
         # Format into a concise text string
         msg = ','.join(['$PADEC', utils.get_iso8601_now(), env_current, env_voltage, env_temp, env_humidity,
                         ct_temp, ct_salinity, depth, adcp_east, adcp_north, adec_activity])
-        msg += '*'
-        msg += utils.NMEAchecksum(msg[1:-1])
-        msg += '\r\n'
+        m = msg + '*' + utils.NMEAchecksum(msg[1:]) + '\r\n'
 
         # And send it
         if db.in_water(cfg.recent_period):
-            logging.info('Sending %d byte message: "%s"', len(msg), msg)
-            ser.write(msg.encode('ASCII'))
+            logging.info('Sending %d byte message: "%s"', len(m), m)
+            ser.write(m.encode('ASCII'))
 
             # Keep a db record of what was sent to the surface
-            db.add_comms_data('up', msg)
+            db.add_comms_data('up', m)
         else:
             logging.info('ADEC has come out of the water, no message sent')
 

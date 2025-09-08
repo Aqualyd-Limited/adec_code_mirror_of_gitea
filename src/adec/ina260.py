@@ -38,7 +38,7 @@ class INA260:
         current_twos_compliment = word_rdata
         current_sign_bit = current_twos_compliment >> 15
         if (current_sign_bit == 1):
-            current = (float(self.twos_compliment_to_int(current_twos_compliment, 16)) / 1000.0
+            current = (float(self._twos_compliment_to_int(current_twos_compliment, 16)) / 1000.0
                        * self._INA260_CURRENT_LSB)
         else:
             current = (float(current_twos_compliment) / 1000.0 * self._INA260_CURRENT_LSB)

@@ -1,0 +1,107 @@
+# This file defines the GUI for the ADEC status app
+
+# This is a template for a Kivy Label that shows the name of a status variable
+<NameLabel@Label>:
+    text_size: self.size
+    halign: 'right'
+    valign: 'middle'
+    size_hint: 1, 0.1
+    font_size: self.width/15
+
+# This is a template for a Kivy Label that shows the value of a status variable
+<ValueLabel@Label>:
+    text_size: self.size
+    text: '---'
+    halign: 'center'
+    valign: 'middle'
+    size_hint: 1, 0.1
+    font_size: self.width/10
+    markup: True
+
+
+# This defines the ADEC status app GUI
+<statusDisplay>:
+    BoxLayout:
+        orientation: 'vertical'
+        BoxLayout:  # textual/numeric status info
+            size_hint_y: None
+            height: 240
+            canvas.before:
+                Color:
+                    rgba: .5, 1, 1, .4
+                Rectangle:
+                    pos: self.pos
+                    size: self.size
+            orientation: 'horizontal'
+            GridLayout:  # textual status
+                cols: 2
+                NameLabel:
+                    text: 'Last message at'
+                    halign: 'left'
+                ValueLabel:
+                    id: message_time
+                NameLabel:
+                    text: ''
+                ValueLabel:
+                    id: time_since
+                NameLabel:
+                    text: 'State'
+                    halign: 'left'
+                ValueLabel:
+                    id: state
+            GridLayout:  # External measurements
+                canvas.before:
+                    Color:
+                        rgba: .5, .5, .1, 1
+                    Rectangle:
+                        pos: self.pos
+                        size: self.size
+                cols: 2
+                NameLabel:
+                    text: 'Water temperature'
+                ValueLabel:
+                    id: water_temp
+                NameLabel:
+                    text: 'Salinity'
+                ValueLabel:
+                    id: water_salinity
+                NameLabel:
+                    text: 'Current N/S'
+                ValueLabel:
+                    id: current_ns
+                NameLabel:
+                    text: 'Current E/W'
+                ValueLabel:
+                    id: current_ew
+            GridLayout:  # Internal measurements
+                cols: 2
+                NameLabel:
+                    text: 'Battery voltage'
+                ValueLabel:
+                    id: batt_voltage
+                NameLabel:
+                    text: 'Battery current'
+                ValueLabel:
+                    id: batt_current
+                NameLabel:
+                    text: 'Temperature'
+                ValueLabel:
+                    id: int_temp
+                NameLabel:
+                    text: 'Humidity'
+                ValueLabel:
+                    id: int_humidity
+        BoxLayout:  # used for the depth plot
+            id: depth_plot
+        Label:  # used for messages
+            id: status_text
+            text_size: root.width, None
+            size: self.texture_size
+            halign: 'left'
+            size_hint: 1, 0.1
+        Button:
+            text: 'Close'
+            on_press: app.stop()
+            size_hint_y: None
+            height: max(50, self.texture_size[1])
+        

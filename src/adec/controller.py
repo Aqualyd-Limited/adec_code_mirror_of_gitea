@@ -10,7 +10,7 @@ import numpy as np
 import cfg
 import logging
 from time import sleep, monotonic
-import platform
+import adec_platform
 import winch
 import tomllib
 import nortek
@@ -85,11 +85,11 @@ def main():
 
     # Things that will be controlled
     w = winch.Winch()
-    p = platform.Platform()
+    p = adec_platform.Platform()
 
     # Pause until we're in the water
     while not db.in_water(cfg.recent_period):
-        logging.info('ADEC not in water')
+        logging.info('ADEC not in water, checking again in %d s', cfg.status_interval)
         sleep(cfg.status_interval)
 
     # Find and run a nortek - we need this for depth information
