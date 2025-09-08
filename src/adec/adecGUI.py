@@ -2,9 +2,7 @@
 import tkinter as tk
 from tkinter import ttk
 import subprocess
-from pathlib import Path
-
-home_dir = Path('/home')/'adec'
+import cfg
 
 # These arguments must match those in the adec.py script.
 args = [('--raise_platform', 'Raise platform'),
@@ -14,7 +12,7 @@ args = [('--raise_platform', 'Raise platform'),
         ('--shutdown', 'Shutdown ADEC system')]
 
 def do_action(action):
-    subprocess.run(['adec', action], cwd=home_dir)
+    subprocess.run(['adec', action], cwd=cfg.projectDir)
 
 def create_app():
     """A simple GUI to control ADEC functions."""
