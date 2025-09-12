@@ -26,6 +26,19 @@ os.makedirs(logDirectory, exist_ok=True)
 os.makedirs(dbDirectory, exist_ok=True)
 
 ######################################
+# Controller settings
+# Parameters for deciding if the ADEC is stationary at a depth
+depth_over = 60.0  # [s] depth averaging time period
+max_age = 60.0  # [s] depths older than this aren't used
+depth_tol = 10.0  # [m]
+std_tol = 5.0  # [m]
+shallow_depth = 50.0  # [m]
+
+# Durations to wait between checking depth
+wait_shallow = 5  # [s] when shallow
+wait_deep = 30  # [s] when deep
+
+######################################
 # Stack values for the SequentMicrosystems boards
 serial_ports_stack = 1
 universal_inputs_stack = 2  # ADC
@@ -79,8 +92,16 @@ move_timeout = 30  # [s]
 # Limits on platform position
 roll_limit = 15  # [deg]
 pitch_limit = 15  # [deg]
-height_limit_min = 0.0  # [m]
-height_limit_max = 0.3  # [m]
+# TODO Fix these!!! - Measure empirically
+height_limit_min = 0.3  # [m]
+height_limit_max = 0.5  # [m]
+height_centre = (height_limit_max + height_limit_min)/2
+
+# Predefined platform positions
+# values are pitch [deg], roll [deg], height [m]
+platform_pos = {'retract': [0.0, 0.0, height_limit_min],
+                'swap': [0.0, 0.0, height_limit_max],
+                'calibrate': [0.0, 0.0, height_centre]}
 
 # If a requested platform movement results in linear actuator movements
 # of less than this, the platform won't move
@@ -95,13 +116,13 @@ actuatorStroke = 0.200  # [m]
 actuatorMaxLength = actuatorMinLength + actuatorStroke  # [m]
 
 # Coordinates of the actuator connections to the base (x,y,z) [m]
-actBase = [[ 0.0,    0.0,    0.0],  # act 1
-           [ 0.5911, 1.0239, 0.0],  # act 2
-           [-0.5911, 1.0239, 0.0]] # act 3
+actBase = [[0.0,    0.0,    0.0],  # act 1
+           [0.5911, 1.0239, 0.0],  # act 2
+           [-0.5911, 1.0239, 0.0]]  # act 3
 
 # Coordinates of the actuator connections to the platform (x,y) [m]
-actPlatform = [[ 0.0,    -0.3800],   # act 1
-               [ 0.3594,  0.5875],   # act 2
+actPlatform = [[0.0,    -0.3800],  # act 1
+               [0.3594,  0.5875],  # act 2
                [-0.3594,  0.5875]]  # act 3 (x,y) [m]
 
 

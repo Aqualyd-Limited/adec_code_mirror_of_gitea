@@ -72,17 +72,6 @@ def main():
 
     logging.info(f'Target calibration depths are: {targets} m')
 
-    # These can go into the cfg file eventually
-    depth_over = 60.0  # [s] depth averaging time period
-    max_age = 60.0  # [s] depths older than this aren't used
-    depth_tol = 10.0  # [m]
-    std_tol = 5.0  # [m]
-    shallow_depth = 50.0  # [m]
-
-    # Durations to wait between checking depth
-    wait_shallow = 5  # [s] when shallow
-    wait_deep = 30  # [s] when deep
-
     # Things that will be controlled
     w = winch.Winch()
     p = adec_platform.Platform()
@@ -115,32 +104,32 @@ def main():
         logging.error('Did not find a nortek to provide depth data')
 
     while True:
-        depth_mean, depth_std = db.depth_stats(depth_over, atm_p)
-        depth_now = db.depth_now(max_age, atm_p)
+        depth_mean, depth_std = db.depth_stats(cfg.depth_over, atm_p)
+        depth_now = db.depth_now(cfg.max_age, atm_p)
 
         if depth_now is None:
             logging.info('No recent depth information available, waiting')
             activity.set(state.WAITING)
             w.stow()  # we don't know the depth, so do this to be sure
             p.goto_position('retract')
-            sleep(wait_shallow)
+            sleep(cfg.wait_shallow)
             continue
 
-        if activity == state.WAITING and depth_now < shallow_depth:
+        if activity == state.WAITING and depth_now < cfg.shallow_depth:
             logging.info('At shallow depth (%.1f m), waiting', depth_now)
             w.stow()
             p.goto_position('retract')
             activity.set(state.WAITING)
-            sleep(wait_shallow)
+            sleep(cfg.wait_shallow)
             continue
 
         if activity == state.WAITING:
-            if (np.any(abs(depth_mean - targets) < depth_tol)) & (depth_std <= std_tol):
+            if (np.any(abs(depth_mean - targets) < cfg.epth_tol)) & (depth_std <= cfg.std_tol):
                 logging.info('Reached and holding at a calibration depth (std = %.1f m)', depth_std)
                 activity.set(state.CALIBRATING)
             else:
                 logging.info('At deep depth (%.1f m), waiting', depth_now)
-                sleep(wait_deep)
+                sleep(cfg.wait_deep)
                 continue
 
         if activity == state.CALIBRATING:
@@ -150,7 +139,7 @@ def main():
             p.goto_position('calibrate')
 
             # Which target depth are we at?
-            target = [t for t in targets if abs(t-depth_mean) < depth_tol]
+            target = [t for t in targets if abs(t-depth_mean) < cfg.depth_tol]
 
             if target:
                 tt = target[0]  # only work with the first target depth
