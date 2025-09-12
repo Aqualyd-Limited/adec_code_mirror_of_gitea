@@ -38,4 +38,4 @@ rot.close()
 
 sleep(1.0)
 
-ib8relind.set(cfg.r1_stack, cfg.r1_relay, 0)
+lib8relind.set(cfg.r1_stack, cfg.r1_relay, 0)
