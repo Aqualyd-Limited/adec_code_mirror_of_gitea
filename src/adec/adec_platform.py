@@ -3,12 +3,15 @@ import logging
 import numpy as np
 import linear
 import utils
+from math import fabs
 from collections import namedtuple
 from time import monotonic, sleep
-from scipy.optimize import minimize
+#from scipy.optimize import minimize
 
 plan_step = namedtuple('plan_step', ['motor_id', 'extension'])
 platform_pos = namedtuple('platform_pos', ['pitch', 'roll', 'height'])
+
+db = utils.database(cfg.db_file)
 
 class Platform():
     """Control the echosounder platform."""
@@ -23,6 +26,8 @@ class Platform():
         # Use the _startup() function to turn the motor controllers on
         # and get their IP addresses.
         self.act = {name: linear.Linear(name, '') for name in cfg.stf_label}
+
+        self.target_ext = []
 
     def beam_map(self, pitch_extent: float, roll_extent: float, pattern='cross'):
         """Move the platform to map the beam.
@@ -49,18 +54,35 @@ class Platform():
             case '_':
                 logging.error('Unknown beam mapping pattern (%s)', pattern)
 
-    def at_pos(self, pos_name: str) -> bool:
-        """Returns whether the platform is at the specified position, within a tolerance."""
-        pitch, roll, height = Platform.attitudeFromLengths(self.at())
-        r_pitch, r_roll, r_height = self.platform_pos[pos_name]
+    def at_pos(self) -> bool:
+        """Returns whether the platform is at the most recently asked for
+        position, within a tolerance."""
 
-        if abs(pitch - r_pitch) < 0.5 and abs(roll - r_roll) < 0.5\
-           and abs(height - r_height) < 0.01:
-            return True
+        # just compare the target atuator lengths with the actual lengths to see if
+        # we are at the target position
+        length_tol = 0.005  # [m]
+
+        # First time round
+        if not self.target_ext:
+            return False
+
+        for target, actual in zip(self.target_ext, self.at()):
+            if fabs(target-actual) > length_tol:
+                return False
+
+        return True
+
+        # this way isn't implemented yet
+        #pitch, roll, height = Platform.attitudeFromLengths(self.at())
+        #r_pitch, r_roll, r_height = self.platform_pos[pos_name]
+
+        #if abs(pitch - r_pitch) < 0.5 and abs(roll - r_roll) < 0.5\
+        #   and abs(height - r_height) < 0.01:
+        #    return True
 
         return False
-    
-       
+
+
     def goto_position(self, position: str):
         """Goto a named platform position."""
 
@@ -68,9 +90,9 @@ class Platform():
             logging.error('Requested goto position (%s) is not known', position)
             return
 
-        if not self.at_pos(position):
+        if not self.at_pos(): #position):
             self._startup()
-            self._goto(cfg.platform_pos[position])
+            self._goto(*cfg.platform_pos[position])
             self._shutdown()
 
 
@@ -99,29 +121,37 @@ class Platform():
             return
 
         # Where are we now? Calling this doesn't need the motors turned on
-        start_len = [e + cfg.actuatorMinLength for e in self.at()]
+        start_ext = self.at()
 
         # Plan on how to move (one actuator at a time, shortest first)
-        _, end_len = Platform.calcLinearLengths(pitch, roll, height)
+        _, _, end_ext = Platform.calcLinearLengths(pitch, roll, height)
 
-        change = np.array(start_len) - np.array(end_len)
+        # Store where we want to end up at
+        self.target_ext = end_ext
 
+        change = np.abs(np.array(end_ext) - np.array(start_ext))
+
+        # Don't bother if the extensions are close to the required
         if np.all(change <= cfg.movement_tolerance):
-            logging.debug('Already very close to requested attitude, not moving')
+            logging.info('Already very close to requested attitude, not moving')
             return
-        
+
         # TODO check that the requested lengths are achievable
 
+        # Do the longer extension changes first
         sort_i = np.argsort(change)
 
+        # Make up a plan of required actuator extensions
         plan = []
-        for i in sort_i:
-            plan.append(plan_step(i, change[sort_i]))
+        for i in sort_i[::-1]:
+            plan.append(plan_step(str(i+1), end_ext[i]))
 
+        # And carry out the plan
         for i, step in enumerate(plan):
             logging.info('Executing step %d of %d: move actuator %s to %f m',
                          i+1, len(plan), step.motor_id, step.extension)
 
+            # Enable the relevant motor
             a = self.act[step.motor_id]
             a.enable()
             sleep(0.1)
@@ -130,17 +160,22 @@ class Platform():
                 logging.warning('Could not enable motor controller %s', a.name)
                 continue
 
+            # Move the actuator
             a.goto(step.extension)
 
             # wait for it to reach the extension or timeout
-            t = monotonic()
+            prev_at = a.at()
             while abs(a.at() - step.extension) > self.at_tolerance:
-                if (monotonic() - t) > cfg.move_timeout:
+                logging.info('%.3f m to go', abs(a.at() - step.extension))
+                db.add_attitude_data(*self.at())
+                sleep(2.0)
+
+                if fabs(a.at() - prev_at) < 0.001:
                     logging.warning('Movement timed out for step %i', i+1)
                     break
-                sleep(0.5)
-                db.add_attitude_data(*a.at())
-            logging.info('Finished executing step %d of %d', i+1, len(i))
+                prev_at = a.at()
+
+            logging.info('Finished executing step %d of %d', i+1, len(plan))
             a.disable()
 
 
@@ -163,16 +198,19 @@ class Platform():
     def _startup(self):
         """Power on the motor controllers."""
 
-        logging.debug('Turning on power to all motor controllers')
+        logging.info('Turning on power to all motor controllers')
         linear.power_on(cfg.stf_label)
-        sleep(5)  # they need time to start
+        sleep(10)  # they need time to start
 
         # Find the IP address of the motor controllers
+        logging.info('Finding motor controller IP addresses')
         stf = utils.get_stf_ip()
+        logging.info('Found %d controllers', len(stf))
 
         # Add the IP address to the existing instances
         for name, ip in stf.items():
             self.act[name].ip = ip
+            logging.info('Connecting to motor controller %s', name)
             self.act[name].connect()
 
 
@@ -180,16 +218,16 @@ class Platform():
         """Power off the motor controllers."""
 
         for name, act in self.act.items():
-            logging.debug('Disabling and disconnecting from motor controller %s', name)
+            logging.info('Disabling and disconnecting from motor controller %s', name)
             act.disable()
             act.disconnect()
 
-        logging.debug('Turning off power to all motor controllers')
+        logging.info('Turning off power to all motor controllers')
         linear.power_off([1, 2, 3])
 
 
     @staticmethod
-    def attitudeFromLengths(lengths: list[float]) -> np.array[float]:
+    def attitudeFromLengths(lengths: list[float]):
         """Calculates the attitude from the actuator lengths.
 
         Parameters
@@ -211,19 +249,20 @@ class Platform():
         # use a minimisation approach to find the pitch, roll, and height.
 
         def func(x):
-            _, actLen = Platform.calcLinearLengths(x[0], x[1], x[2], log=False)
-            return np.sum((actLen - np.array(lengths))**2)
+            _, actExt = Platform.calcLinearLengths(x[0], x[1], x[2], log=False)
+            return np.sum((actExt - np.array(lengths))**2)
 
-        res = minimize(func, [0.0, 0.0, cfg.height_centre], method='Nelder-Mead',
-                    bounds=[(-cfg.pitch_limit, cfg.pitch_limit),
-                            (-cfg.roll_limit, cfg.roll_limit),
-                            (cfg.height_limit_min, cfg.height_limit_max)],
-                    options={'xatol': 0.001, 'fatol': 0.0001, 'disp': True})
+        #res = minimize(func, [0.0, 0.0, cfg.height_centre], method='Nelder-Mead',
+        #            bounds=[(-cfg.pitch_limit, cfg.pitch_limit),
+        #                    (-cfg.roll_limit, cfg.roll_limit),
+        #                    (cfg.height_limit_min, cfg.height_limit_max)],
+        #            options={'xatol': 0.001, 'fatol': 0.0001, 'disp': True})
 
         if not res.success:
             logging.warning('Failed to estimate platform attitude from lengths: %s', res.message)
 
-        return res.x
+        #return res.x
+        return (0.0, 0.0, .1)
 
 
     @staticmethod
@@ -258,6 +297,8 @@ class Platform():
             The final positions of the actuator ends on the platform [m]
         actLengths :
             The required actuator lengths to achieve the requested pitch, roll, and height[m]
+        actExtensions:
+            The actuator extensions to achive the requested attitude.
         """
 
         if abs(pitch) > cfg.pitch_limit:
@@ -294,8 +335,10 @@ class Platform():
 
         if log:
             logging.info(f'To get pitch = {pitch:.1f}°, roll = {roll:.1f}°, height = {height:.3f} m:')
+        actExtensions = []
         for i in range(3):
             extension = actLengths[i]-cfg.actuatorMinLength
+            actExtensions.append(extension)
             if log:
                 logging.info(f'\tActuator {i+1}: length = {actLengths[i]:.3f} m, '
                             f'extension = {extension:.3f} m')
@@ -304,4 +347,4 @@ class Platform():
                 if extension > cfg.actuatorStroke:
                     logging.warning(f'Extension for actuator {i+1} is too long at {extension:.3f} m.')
 
-        return (actFinal, actLengths)
+        return (actFinal, actLengths, actExtensions)
