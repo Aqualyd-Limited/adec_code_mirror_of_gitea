@@ -6,7 +6,7 @@ import logging
 import cfg
 import sys
 import utils
-import platform
+import adec_platform
 
 
 def main():
@@ -33,11 +33,11 @@ def main():
 
         if args.raise_platform:
             logging.info('Moving platform to deployment position')
-            p = platform.Platform()
+            p = adec_platform.Platform()
             p.goto_position('retract')
             sys.exit(0)
         if args.lower_platform:
-            p = platform.Platform()
+            p = adec_platform.Platform()
             p.goto_position('swap')
             sys.exit(0)
         if args.go:
