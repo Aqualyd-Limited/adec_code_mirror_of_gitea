@@ -58,9 +58,9 @@ class nortekControl:
 
         # Connect to the Nortek
         logging.info('Connecting to {}'.format(self.ipaddr))
-        self.n = nortek_comms.nortekComms(ipaddr, cfg.nortek_port)
+        self.n = nortekComms(self.ipaddr, cfg.nortek_port)
         sleep(0.5)
-        self.db.add_status_data(f'Connected to Nortek with serial {n.serial}')
+        self.db.add_status_data(f'Connected to Nortek with serial {self.n.serial}')
 
         # Start the process of configuring it and starting to ping
         # force to the command state just to be sure
@@ -87,7 +87,7 @@ class nortekControl:
         sleep(3)  # wait for all of GETALL to be received
 
         self.echodata_f = open(cfg.echo_file, mode='a', newline='')
-        echodata = csv.writer(echodata_f)
+        self.echodata = csv.writer(self.echodata_f)
 
         avg_cur = utils.average_currents(cfg.current_average_over)
 
