@@ -86,15 +86,13 @@ stf_mac = ['68:27:19:ba:c0:77',
 # And matching names
 stf_label = ['3', '2', '1']
 
-# Individual actuator moves will timeout if they take longer than this
-move_timeout = 30  # [s]
-
 # Limits on platform position
 roll_limit = 15  # [deg]
 pitch_limit = 15  # [deg]
-# TODO Fix these!!! - Measure empirically
-height_limit_min = 0.3  # [m]
-height_limit_max = 0.5  # [m]
+
+# These are valid when the plate is level
+height_limit_min = 0.52 # [m]
+height_limit_max = 0.68  # [m]
 height_centre = (height_limit_max + height_limit_min)/2
 
 # Predefined platform positions
@@ -111,7 +109,7 @@ linear_stack = relays['linear_1'].stack
 linear_relays = [relays[r].relay for r in ['linear_1', 'linear_2', 'linear_3']]
 
 # Geometry of the ADEC platform and the actuator attachment points
-actuatorMinLength = 0.42  # [m]
+actuatorMinLength = 0.642  # [m]
 actuatorStroke = 0.200  # [m]
 actuatorMaxLength = actuatorMinLength + actuatorStroke  # [m]
 
@@ -124,7 +122,6 @@ actBase = [[0.0,    0.0,    0.0],  # act 1
 actPlatform = [[0.0,    -0.3800],  # act 1
                [0.3594,  0.5875],  # act 2
                [-0.3594,  0.5875]]  # act 3 (x,y) [m]
-
 
 #######################################
 # CT sensor
@@ -153,8 +150,12 @@ rotary_port2 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LND01-if00-port0'
 rot_timeout = 600  # [s]
 
 # Absolute angular rotation needed for retrieved and deployed sphere/weight
-r1_stowed_angle = 0.0  # [deg]
-r1_deployed_angle = 500.0  # [deg]
+r1_stowed_angle = 45000  # [deg]
+r1_deployed_angle = 36500.0  # [deg]
+
+# for testing
+#r1_stowed_angle = 45000  # [deg]
+#r1_deployed_angle = 44800.0  # [deg]
 
 r1_stack = relays['rotary_1'].stack
 r1_relay = relays['rotary_1'].relay
@@ -198,4 +199,4 @@ nortek_stack = relays['nortek_1'].stack
 nortek_relays = [relays[r].relay for r in ['nortek_1', 'nortek_2', 'nortek_3', 'nortek_4']]
 
 # Time to wait after powering on a nortek before it's available for use
-nortek_wakeup_time = 5  # [s]
+nortek_wakeup_time = 20  # [s]
