@@ -36,7 +36,7 @@ def get_ip_mac():
         ip = [o.split()[2] for o in out if 'IP Address' in o][0]
         cmd = f'arp -a -N {ip}'
     else:  # linux
-        cmd = 'arp -i eth0'
+        cmd = 'arp -i eth0 -n'
 
     devices = {}
     process = Popen(shlex.split(cmd), stdout=PIPE)
@@ -50,7 +50,7 @@ def get_ip_mac():
                 if os.name == 'nt':
                     mac = ll[1].replace('-', ':')
                 else:  # linux
-                    mac = ll[2]
+                    mac = line[33:50]
                 devices[ipaddr] = mac
     return devices
 
