@@ -53,6 +53,7 @@ table = [0x00, 0x07, 0x0E, 0x09, 0x1C, 0x1B, 0x12, 0x15, 0x38, 0x3F,
          0xDE, 0xD9, 0xD0, 0xD7, 0xC2, 0xC5, 0xCC, 0xCB, 0xE6, 0xE1,
          0xE8, 0xEF, 0xFA, 0xFD, 0xF4, 0xF3]
 
+db = utils.database(cfg.db_file)
 
 class Rotary:
     """Implementation of parts of the 2G Engineering actuator API."""
@@ -98,7 +99,7 @@ class Rotary:
         """Enable the motor."""
         cmd = struct.pack('>cB', bytes('X', 'ASCII'), 1)
         logging.debug('Enabling rotary actuator')
-        utils.add_message_data('Enabling rotary actuator')
+        db.add_message_data('Enabling rotary actuator')
         e = self._send(cmd)
         sleep(0.5)  # otherwise system_info() returns fake data
         return e
@@ -107,14 +108,14 @@ class Rotary:
         """Disable the motor."""
         cmd = struct.pack('>cB', bytes('X', 'ASCII'), 0)
         logging.debug('Disabling rotary actuator')
-        utils.add_message_data('Disabling rotary actuator')
+        db.add_message_data('Disabling rotary actuator')
         return self._send(cmd)
 
     def goto_angle(self, angle: float):
         """Goto the specified angle."""
         cmd = struct.pack('>ci', bytes('S', 'ASCII'), int(angle*1000))
         logging.debug('Rotary actuator going to %.1f deg', angle)
-        utils.add_message_data(f'Rotary actuator going to {angle:.1f} deg')
+        db.add_message_data(f'Rotary actuator going to {angle:.1f} deg')
         return self._send(cmd)
 
     def _send(self, cmd: bytearray) -> bytearray:
