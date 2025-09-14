@@ -108,6 +108,9 @@ class statusDisplay(FloatLayout):
             self.update_time_since()
         else:
             # Parse the message
+            if len(message) >= 6 and message[:6] == '$PADEM':
+                self.update_messages(message)
+                return
             if len(message) >= 6 and message[:6] != '$PADEC':
                 Logger.warning('Message not of $PADEC type')
                 return
@@ -130,6 +133,12 @@ class statusDisplay(FloatLayout):
                                    d.serial_no, to_float(d.pitch), to_float(d.roll))
             else:
                 Logger.warning('ADEC message did not contain the expected number of data values')
+
+
+    def update_messages(self, m: str):
+        """Process and display an ADEC message."""
+        self.ids.status_text.text = m
+
 
     def update_values(self, time: dt.datetime, state: str, water_temp: float, water_salinity: float, 
                       current_ns: float, current_ew: float, batt_voltage: float, batt_current: float,
