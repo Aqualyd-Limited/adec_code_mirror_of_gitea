@@ -97,7 +97,7 @@ height_centre = (height_limit_max + height_limit_min)/2
 
 # Predefined platform positions
 # values are pitch [deg], roll [deg], height [m]
-platform_pos = {'retract': [0.0, 0.0, height_limit_min],
+platform_pos = {'retract': [0.0, 0.0, height_centre],
                 'swap': [0.0, 0.0, height_limit_max],
                 'calibrate': [0.0, 0.0, height_centre]}
 

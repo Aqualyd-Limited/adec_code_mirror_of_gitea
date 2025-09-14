@@ -62,6 +62,15 @@ def run():
         else:
             ct_temp = ct_salinity = ''
 
+        sql = 'SELECT serial, pitch, roll FROM ping_metadata ' + where
+        r = db.execute(sql, (recent,)).fetchone()
+        if r and len(r) >= 3:
+            serial_no = f'{r[0]:d}'
+            pitch = f'{r[1]:.1f}'
+            roll = f'{r[2]:.1f}'
+        else:
+            serial_no = pitch = roll = ''
+
         sql = 'SELECT pressure, vel_east, vel_north FROM currents ' + where
         r = db.execute(sql, (recent,)).fetchone()
         if r and len(r) >= 3:
@@ -77,9 +86,16 @@ def run():
         else:
             adec_activity = ''
 
+        r = db.execute('SELECT action from actions ' + where, (recent,)).fetchone()
+        if r and len(r) >= 1:
+            adec_last_action = r[0]
+        else:
+            adec_last_action = ''
+
         # Format into a concise text string
         msg = ','.join(['$PADEC', utils.get_iso8601_now(), env_current, env_voltage, env_temp, env_humidity,
-                        ct_temp, ct_salinity, depth, adcp_east, adcp_north, adec_activity])
+                        ct_temp, ct_salinity, depth, adcp_east, adcp_north, adec_activity,
+                        serial_no, pitch, roll])
         m = msg + '*' + utils.NMEAchecksum(msg[1:]) + '\r\n'
 
         # And send it

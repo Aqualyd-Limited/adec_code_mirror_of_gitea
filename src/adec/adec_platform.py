@@ -29,7 +29,7 @@ class Platform():
 
         self.target_ext = []
 
-    def beam_map(self, pitch_extent=10.0: float, roll_extent=10.0: float, pattern='cross'):
+    def beam_map(self, pitch_extent=10.0, roll_extent=10.0, pattern='cross'):
         """Move the platform to map the beam.
 
         Parameters
@@ -150,6 +150,7 @@ class Platform():
         for i, step in enumerate(plan):
             logging.info('Executing step %d of %d: move actuator %s to %f m',
                          i+1, len(plan), step.motor_id, step.extension)
+            utils.add_action_data(f'Moving actuator {step.motor_id} to {step.extension:.3f} m')
 
             # Enable the relevant motor
             a = self.act[step.motor_id]
@@ -176,6 +177,7 @@ class Platform():
                 prev_at = a.at()
 
             logging.info('Finished executing step %d of %d', i+1, len(plan))
+            utils.add_action_data(f'Finished moving actuator {step.motor_id} to {step.extension:.3f} m')
             a.disable()
 
 
@@ -258,8 +260,8 @@ class Platform():
         #                    (cfg.height_limit_min, cfg.height_limit_max)],
         #            options={'xatol': 0.001, 'fatol': 0.0001, 'disp': True})
 
-        if not res.success:
-            logging.warning('Failed to estimate platform attitude from lengths: %s', res.message)
+        # if not res.success:
+        #     logging.warning('Failed to estimate platform attitude from lengths: %s', res.message)
 
         #return res.x
         return (0.0, 0.0, .1)

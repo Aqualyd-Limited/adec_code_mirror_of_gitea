@@ -83,15 +83,18 @@ def main():
 
     # Find and run a nortek - we need this for depth information
     logging.info('Searching for a Nortek to provide depth data')
+    utils.add_action_data('Searching for Nortek to provide depth data')
     depth_nortek_relay = None
 
     for relay in cfg.nortek_relays:
         logging.info('Turning on Nortek relay %d ', relay)
+        utils.add_action_data(f'Turning on Nortek relay {relay}')
         lib8relind.set(cfg.nortek_stack, relay, 1)
         sleep(cfg.nortek_wakeup_time)
         ip = utils.get_nortek_ip()
         if len(ip):
             logging.info('Using nortek on relay %d for depth data', relay)
+            utils.add_action_data(f'Using nortek on relay {relay} for depth data')
             sig100 = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
             # TODO the subprocess could fail without starting a nortek, so need
             # to cope with that.
@@ -102,6 +105,7 @@ def main():
 
     if depth_nortek_relay is None:
         logging.error('Did not find a nortek to provide depth data')
+        utils.add_action_data('Did not find a nortek to provide depth data')
 
     while True:
         depth_mean, depth_std = db.depth_stats(cfg.depth_over, atm_p)
@@ -109,6 +113,7 @@ def main():
 
         if depth_now is None:
             logging.info('No recent depth information available, waiting')
+            utils.add_action_data('No recent depth information available, waiting')
             activity.set(state.WAITING)
             w.stow()  # we don't know the depth, so do this to be sure
             p.goto_position('retract')
@@ -117,6 +122,7 @@ def main():
 
         if activity == state.WAITING and depth_now < cfg.shallow_depth:
             logging.info('At shallow depth (%.1f m), waiting', depth_now)
+            utils.add_action_data(f'At shallow depth ({depth_now:.1f} m), waiting')
             w.stow()
             p.goto_position('retract')
             activity.set(state.WAITING)
@@ -126,14 +132,17 @@ def main():
         if activity == state.WAITING:
             if (np.any(abs(depth_mean - targets) < cfg.depth_tol)) & (depth_std <= cfg.std_tol):
                 logging.info('Reached and holding at a calibration depth (std = %.1f m)', depth_std)
+                utils.add_action_data(f'Reached and holding at a calibration depth (std = {depth_std:.1f} m)')
                 activity.set(state.CALIBRATING)
             else:
                 logging.info('At deep depth (%.1f m), waiting', depth_now)
+                utils.add_action_data(f'At deep depth ({depth_now:.1f} m), waiting')
                 sleep(cfg.wait_deep)
                 continue
 
         if activity == state.CALIBRATING:
             logging.info('Calibrating')
+            utils.add_action_data('Calibrating')
 
             w.deploy()
             p.goto_position('calibrate')
@@ -145,6 +154,8 @@ def main():
                 tt = target[0]  # only work with the first target depth
                 logging.info('Starting calibration at requested depth of %.1f m '\
                              '(true depth is %.1f m)', tt, depth_now)
+                utils.add_action_data(f'Starting calibration at requested depth of {tt:.1f} m '
+                                      '(true depth is {depth_now:.1f} m)')
 
                 # to ensure we don't calibrate at this depth again
                 targets.remove(tt)
@@ -171,6 +182,7 @@ def main():
 
                     if len(ip) > 0:
                         logging.info('Calibrating Nortek at IP %s', ip[0])
+                        utils.add_action_data(f'Calibrating Nortek at IP {ip[0]}')
                         # run the separate nortek program
                         sig100 = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
                         # wait for the nortek to start pinging
@@ -190,6 +202,8 @@ def main():
 
                 logging.info('Calibration at %.1f m completed. '\
                              '%d calibration depths remaining', tt, len(targets))
+                utils.add_action_data(f'Calibration at {tt:.1f} m completed. '
+                                      '{len(targets)} calibration depths remaining')
 
                 # Turn on the nortek that provides depth and start it running
                 lib8relind.set(cfg.nortek_stack, depth_nortek_relay, 1)
@@ -198,6 +212,7 @@ def main():
                     sig100 = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
                 else:
                     logging.error('Did not refind the nortek that provides depth data')
+                    utils.add_action_data('Did not refind the nortek that provides depth data')
 
                 # go back to waiting after the calibration.
                 activity.set(state.WAITING)
