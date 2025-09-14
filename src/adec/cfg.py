@@ -150,7 +150,7 @@ rotary_port2 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LND01-if00-port0'
 rot_timeout = 600  # [s]
 
 # Absolute angular rotation needed for retrieved and deployed sphere/weight
-r1_stowed_angle = 44820  # [deg] almost tight in frame
+r1_stowed_angle = 44600  # [deg] almost tight in frame
 r1_deployed_angle = 31110  # [deg]  6 m below frame
 
 # for testing
