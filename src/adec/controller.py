@@ -86,22 +86,27 @@ def main():
     db.add_message_data('Searching for Nortek to provide depth data')
     depth_nortek_relay = None
 
-    for relay in cfg.nortek_relays:
-        logging.info('Turning on Nortek relay %d ', relay)
-        db.add_message_data(f'Turning on Nortek relay {relay}')
-        lib8relind.set(cfg.nortek_stack, relay, 1)
-        sleep(cfg.nortek_wakeup_time)
-        ip = utils.get_nortek_ip()
-        if len(ip):
-            logging.info('Using nortek on relay %d for depth data', relay)
-            db.add_message_data(f'Using nortek on relay {relay} for depth data')
-            sig100 = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
-            # TODO the subprocess could fail without starting a nortek, so need
-            # to cope with that.
-            depth_nortek_relay = relay
-            break
-        else:
-            lib8relind.set(cfg.nortek_stack, relay, 0)
+    loop_count = 0
+    while not depth_nortek_relay:
+        loop_count += 1
+        for relay in cfg.nortek_relays:
+            logging.info('Turning on Nortek relay %d ', relay)
+            db.add_message_data(f'Turning on Nortek relay {relay}')
+            lib8relind.set(cfg.nortek_stack, relay, 1)
+            sleep(cfg.nortek_wakeup_time * loop_count)  # give more time if we have tried before
+            ip = utils.get_nortek_ip()
+            if len(ip):
+                logging.info('Using nortek on relay %d for depth data', relay)
+                db.add_message_data(f'Using nortek on relay {relay} for depth data')
+                sig100 = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
+                # TODO the subprocess could fail without starting a nortek, so need
+                # to cope with that.
+                depth_nortek_relay = relay
+                break
+            else:
+                lib8relind.set(cfg.nortek_stack, relay, 0)
+        logging.info('Did not find a Nortek for depth, trying again in %d s', cfg.status_interval)
+        db.add_message_data(f'Did not find a Nortek for depth, trying again in {cfg.status_interval} s')
 
     if depth_nortek_relay is None:
         logging.error('Did not find a nortek to provide depth data')

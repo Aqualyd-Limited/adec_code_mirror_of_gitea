@@ -86,13 +86,6 @@ def run():
         else:
             adec_activity = ''
 
-        r = db.execute('SELECT msg from messages ' + where, (recent,)).fetchone()
-        if r and len(r) >= 1:
-            adec_last_msg = r[0]
-        else:
-            adec_last_msg = ''
-        logging.info('Last ADEC message in database is: "%s"', adec_last_msg)
-
         # Format into a concise text string
         msg = ','.join(['$PADEC', utils.get_iso8601_now(), env_current, env_voltage, env_temp, env_humidity,
                         ct_temp, ct_salinity, depth, adcp_east, adcp_north, adec_activity,
@@ -108,6 +101,25 @@ def run():
             db.add_comms_data('up', m)
         else:
             logging.info('ADEC has come out of the water, no message sent')
+
+        # and then the message messages
+        send_msgs = True
+        if send_msgs:
+            r = db.execute('SELECT msg from messages ' + where, (recent,)).fetchone()
+            if r and len(r) >= 1:
+                adec_last_msg = r[0]
+            else:
+                adec_last_msg = ''
+            logging.info('Last ADEC message in database is: "%s"', adec_last_msg)
+
+            if len(adec_last_msg):
+                msg = ','.join(['$PADEM', utils.get_iso8601_now(), adec_last_msg])
+                m = msg + '*' + utils.NMEAchecksum(msg[1:]) + '\r\n'
+                logging.info('Sending %d byte message: "%s"', len(m), m)
+                ser.write(m.encode('ASCII'))
+
+                # Keep a db record of what was sent to the surface
+                db.add_comms_data('up', m)
 
         sleep(cfg.status_interval)
 

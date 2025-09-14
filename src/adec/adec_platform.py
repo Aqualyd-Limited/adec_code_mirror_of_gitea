@@ -5,7 +5,7 @@ import linear
 import utils
 from math import fabs
 from collections import namedtuple
-from time import monotonic, sleep
+from time import sleep
 #from scipy.optimize import minimize
 
 plan_step = namedtuple('plan_step', ['motor_id', 'extension'])
