@@ -29,7 +29,7 @@ class Platform():
 
         self.target_ext = []
 
-    def beam_map(self, pitch_extent: float, roll_extent: float, pattern='cross'):
+    def beam_map(self, pitch_extent=10.0: float, roll_extent=10.0: float, pattern='cross'):
         """Move the platform to map the beam.
 
         Parameters
