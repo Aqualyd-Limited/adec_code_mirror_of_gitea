@@ -150,7 +150,7 @@ class Platform():
         for i, step in enumerate(plan):
             logging.info('Executing step %d of %d: move actuator %s to %f m',
                          i+1, len(plan), step.motor_id, step.extension)
-            utils.add_action_data(f'Moving actuator {step.motor_id} to {step.extension:.3f} m')
+            utils.add_message_data(f'Moving actuator {step.motor_id} to {step.extension:.3f} m')
 
             # Enable the relevant motor
             a = self.act[step.motor_id]
@@ -177,7 +177,7 @@ class Platform():
                 prev_at = a.at()
 
             logging.info('Finished executing step %d of %d', i+1, len(plan))
-            utils.add_action_data(f'Finished moving actuator {step.motor_id} to {step.extension:.3f} m')
+            utils.add_message_data(f'Finished moving actuator {step.motor_id} to {step.extension:.3f} m')
             a.disable()
 
 

@@ -86,11 +86,12 @@ def run():
         else:
             adec_activity = ''
 
-        r = db.execute('SELECT action from actions ' + where, (recent,)).fetchone()
+        r = db.execute('SELECT msg from messages ' + where, (recent,)).fetchone()
         if r and len(r) >= 1:
-            adec_last_action = r[0]
+            adec_last_msg = r[0]
         else:
-            adec_last_action = ''
+            adec_last_msg = ''
+        logging.info('Last ADEC message in database is: "%s"', adec_last_msg)
 
         # Format into a concise text string
         msg = ','.join(['$PADEC', utils.get_iso8601_now(), env_current, env_voltage, env_temp, env_humidity,

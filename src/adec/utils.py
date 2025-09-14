@@ -190,8 +190,8 @@ class database:
             self.db.execute('CREATE TABLE IF NOT EXISTS status '
                             '(datetime PRIMARY KEY, activity);')
             
-            self.db.execute('CREATE TABLE IF NOT EXISTS actions '
-                            '(datetime PRIMARY KEY, action);')
+            self.db.execute('CREATE TABLE IF NOT EXISTS messages '
+                            '(datetime PRIMARY KEY, msg);')
 
             self.db.execute('CREATE TABLE IF NOT EXISTS currents '
                             '(datetime PRIMARY KEY, serial, pressure, depth, vel_east, vel_north, vel_up1, vel_up2);')
@@ -303,11 +303,11 @@ class database:
         with self.db:
             self.db.execute('INSERT INTO status VALUES(?,?)', data)
 
-    def add_action_data(self, action):
+    def add_message_data(self, msg):
         """Add action data."""
-        data = (get_iso8601_now(), action)
+        data = (get_iso8601_now(), msg)
         with self.db:
-            self.db.execute('INSERT INTO actions VALUES(?,?)', data)
+            self.db.execute('INSERT INTO messages VALUES(?,?)', data)
 
     def add_current_data(self, r, depth, vel_east, vel_north, vel_up1, vel_up2):
         """Add current data."""
