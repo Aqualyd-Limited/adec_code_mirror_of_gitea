@@ -55,15 +55,18 @@ class Platform():
                 case '_':
                     logging.error('Unknown beam mapping pattern (%s)', pattern)
         elif method == 'lengths':
+            short = 0.005  # [m]
+            long = 0.0196  # [m]
+            mid = 0.1  # [m]
             match pattern:
                 case 'cross':
                     self._startup()
-                    self._goto_lengths([0.1, 0.1, 0.1])
-                    self._goto_lengths([0.1, 0.2, 0.1])
-                    self._goto_lengths([0.2, 0.1, 0.1])
-                    self._goto_lengths([0.1, 0.0, 0.1])
-                    self._goto_lengths([0.0, 0.1, 0.1])
-                    self._goto_lengths([0.1, 0.1, 0.1])
+                    self._goto_lengths([mid, mid, mid])
+                    self._goto_lengths([mid, long, short])
+                    self._goto_lengths([mid, short, long])
+                    self._goto_lengths([short, mid, mid])
+                    self._goto_lengths([long, mid, mid])
+                    self._goto_lengths([mid, mid, mid])
                     self._shutdown()
                 case '_':
                     logging.error('Unknown beam mapping pattern (%s)', pattern)
@@ -77,7 +80,7 @@ class Platform():
             logging.error('Requested goto position (%s) is not known', position)
             return
 
-        # just compare the target atuator lengths with the actual lengths to see if
+        # just compare the target actuator lengths with the actual lengths to see if
         # we are at the target position
         length_tol = 0.005  # [m]
 
@@ -124,6 +127,11 @@ class Platform():
                 return
 
             a = self.act[motor_id]
+
+            if abs(a.at() - extension) < self.at_tolerance:
+                logging.info('Actuator %s already at requested length of %.3f m', motor_id, extension)
+                continue
+
             a.enable()
             sleep(0.1)
 
