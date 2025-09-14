@@ -54,7 +54,7 @@ msg_queue = queue.Queue()
 MsgData = namedtuple('ADECstatus', ['datetime', 
                                     'env_current', 'env_voltage', 'env_temp', 'env_humidity',
                                     'ct_temp', 'ct_salinity', 'depth', 'adcp_east', 'adcp_north',
-                                    'adec_activity'])
+                                    'adec_activity', 'serial_no', 'pitch', 'roll'])
 
 def to_float(value):
     try:
@@ -126,13 +126,14 @@ class statusDisplay(FloatLayout):
                 self.update_depth(self.msg_received_time, to_float(d.depth))
                 self.update_values(self.msg_received_time, d.adec_activity[:-3],
                                    to_float(d.ct_temp), to_float(d.ct_salinity), to_float(d.adcp_north), to_float(d.adcp_east),
-                                   to_float(d.env_voltage), to_float(d.env_current), to_float(d.env_temp), to_float(d.env_humidity))
+                                   to_float(d.env_voltage), to_float(d.env_current), to_float(d.env_temp), to_float(d.env_humidity),
+                                   d.serial_no, to_float(d.pitch), to_float(d.roll))
             else:
                 Logger.warning('ADEC message did not contain the expected number of data values')
 
     def update_values(self, time: dt.datetime, state: str, water_temp: float, water_salinity: float, 
                       current_ns: float, current_ew: float, batt_voltage: float, batt_current: float,
-                      int_temp: float, int_humidity: float) -> None:
+                      int_temp: float, int_humidity: float, serial_no: str, pitch: float, roll: float) -> None:
         """Updates the numeric/text values shown in the GUI."""
         self.ids.message_time.text = time.strftime('%Y-%m-%d %H:%M:%S %Z')
         self.update_time_since()
@@ -147,6 +148,10 @@ class statusDisplay(FloatLayout):
         self.ids.batt_current.text = '---' if isnan(batt_current) else f'{batt_current:.1f} A'
         self.ids.int_temp.text = '---' if isnan(int_temp) else f'{int_temp:.1f} °C'
         self.ids.int_humidity.text = '---' if isnan(int_humidity) else f'{int_humidity:.1f} %'
+
+        self.ids.serial_no.text = serial_no if serial_no else '---'
+        self.ids.pitch.text = '---' if isnan(pitch) else f'{pitch:.1f} °'
+        self.ids.roll.text = '---' if isnan(roll) else f'{roll:.1f} °'
 
     def update_depth(self, t: dt.datetime, d: float) -> None:
         """Add a new point to the depth plot."""
@@ -250,13 +255,17 @@ def simulate_ADEC_messages() -> str:
     adcp_east = 0.543
     adcp_north = 0.03
     adec_activity = 'WAITING'
+    serial_no = '12345'
+    pitch = 1.2 # degrees
+    roll = -0.3 # degrees
 
     while True:
         depth = range(0, 1000, 10)
         for d in depth:
             msg = ','.join(['$PADEC', now().isoformat(sep=' ', timespec='milliseconds').replace('+00:00', 'Z'),
                             str(env_current), str(env_voltage), str(env_temp), str(env_humidity),
-                            str(ct_temp), str(ct_salinity), str(d), str(adcp_east), str(adcp_north), adec_activity])
+                            str(ct_temp), str(ct_salinity), str(d), str(adcp_east), str(adcp_north), adec_activity,
+                            serial_no, str(pitch), str(roll)])
             msg_queue.put(msg + '*' + NMEAchecksum(msg[1:]))
             sleep(5.0)
 
