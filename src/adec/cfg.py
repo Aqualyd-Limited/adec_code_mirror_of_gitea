@@ -90,17 +90,6 @@ stf_label = ['3', '2', '1']
 roll_limit = 15  # [deg]
 pitch_limit = 15  # [deg]
 
-# These are valid when the plate is level
-height_limit_min = 0.52 # [m]
-height_limit_max = 0.68  # [m]
-height_centre = (height_limit_max + height_limit_min)/2
-
-# Predefined platform positions
-# values are pitch [deg], roll [deg], height [m]
-platform_pos = {'retract': [0.0, 0.0, height_centre],
-                'swap': [0.0, 0.0, height_limit_max],
-                'calibrate': [0.0, 0.0, height_centre]}
-
 # If a requested platform movement results in linear actuator movements
 # of less than this, the platform won't move
 movement_tolerance = 0.0025  # [m]
@@ -122,6 +111,23 @@ actBase = [[0.0,    0.0,    0.0],  # act 1
 actPlatform = [[0.0,    -0.3800],  # act 1
                [0.3594,  0.5875],  # act 2
                [-0.3594,  0.5875]]  # act 3 (x,y) [m]
+
+# Predefined platform positions
+
+# These are valid when the plate is level
+height_limit_min = 0.52 # [m]
+height_limit_max = 0.68  # [m]
+height_centre = (height_limit_max + height_limit_min)/2
+
+# values are pitch [deg], roll [deg], height [m]
+platform_pos = {'retract': [0.0, 0.0, height_centre],
+                'swap': [0.0, 0.0, height_limit_max],
+                'calibrate': [0.0, 0.0, height_centre]}
+
+platform_lengths = {'retract': [0.1, 0.1, 0.1],
+                    'swap': [0.2, 0.2, 0.2],
+                    'calibrate': [0.1, 0.1, 0.1]}
+
 
 #######################################
 # CT sensor

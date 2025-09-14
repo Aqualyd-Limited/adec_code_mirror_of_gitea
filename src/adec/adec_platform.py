@@ -27,8 +27,6 @@ class Platform():
         # and get their IP addresses.
         self.act = {name: linear.Linear(name, '') for name in cfg.stf_label}
 
-        self.target_ext = []
-
     def beam_map(self, pitch_extent=10.0, roll_extent=10.0, pattern='cross'):
         """Move the platform to map the beam.
 
@@ -41,46 +39,66 @@ class Platform():
         pattern : str
             The movement pattern.
         """
-        match pattern:
-            case 'cross':
-                self._startup()
-                self._goto(0.0, 0.0)
-                self._goto(0.0, roll_extent)
-                self._goto(pitch_extent, 0.0)
-                self._goto(-pitch_extent, 0.0)
-                self._goto(0.0, -roll_extent)
-                self._goto(0.0, 0.0)
-                self._shutdown()
-            case '_':
-                logging.error('Unknown beam mapping pattern (%s)', pattern)
+        method = 'lengths'  # 'angles' or 'lengths'
 
-    def at_pos(self) -> bool:
-        """Returns whether the platform is at the most recently asked for
+        if method == 'angles':
+            match pattern:
+                case 'cross':
+                    self._startup()
+                    self._goto(0.0, 0.0)
+                    self._goto(0.0, roll_extent)
+                    self._goto(pitch_extent, 0.0)
+                    self._goto(-pitch_extent, 0.0)
+                    self._goto(0.0, -roll_extent)
+                    self._goto(0.0, 0.0)
+                    self._shutdown()
+                case '_':
+                    logging.error('Unknown beam mapping pattern (%s)', pattern)
+        elif method == 'lengths':
+            match pattern:
+                case 'cross':
+                    self._startup()
+                    self._goto_lengths([0.1, 0.1, 0.1])
+                    self._goto_lengths([0.1, 0.2, 0.1])
+                    self._goto_lengths([0.2, 0.1, 0.1])
+                    self._goto_lengths([0.1, 0.0, 0.1])
+                    self._goto_lengths([0.0, 0.1, 0.1])
+                    self._goto_lengths([0.1, 0.1, 0.1])
+                    self._shutdown()
+                case '_':
+                    logging.error('Unknown beam mapping pattern (%s)', pattern)
+
+
+    def at_pos(self, position: str) -> bool:
+        """Returns whether the platform is at the most recently named
         position, within a tolerance."""
+
+        if position not in cfg.platform_pos.keys():
+            logging.error('Requested goto position (%s) is not known', position)
+            return
 
         # just compare the target atuator lengths with the actual lengths to see if
         # we are at the target position
         length_tol = 0.005  # [m]
 
-        # First time round
-        if not self.target_ext:
-            return False
-
-        for target, actual in zip(self.target_ext, self.at()):
+        for target, actual in zip(cfg.platform_lengths[position], self.at()):
             if fabs(target-actual) > length_tol:
                 return False
 
         return True
 
-        # this way isn't implemented yet
-        #pitch, roll, height = Platform.attitudeFromLengths(self.at())
-        #r_pitch, r_roll, r_height = self.platform_pos[pos_name]
 
-        #if abs(pitch - r_pitch) < 0.5 and abs(roll - r_roll) < 0.5\
-        #   and abs(height - r_height) < 0.01:
-        #    return True
+    # def goto_position(self, position: str):
+    #     """Goto a named platform position."""
 
-        return False
+    #     if position not in cfg.platform_pos.keys():
+    #         logging.error('Requested goto position (%s) is not known', position)
+    #         return
+
+    #     if not self.at_pos(): #position):
+    #         self._startup()
+    #         self._goto(*cfg.platform_pos[position])
+    #         self._shutdown()
 
 
     def goto_position(self, position: str):
@@ -90,95 +108,130 @@ class Platform():
             logging.error('Requested goto position (%s) is not known', position)
             return
 
-        if not self.at_pos(): #position):
+        if not self.at_pos(position):
             self._startup()
-            self._goto(*cfg.platform_pos[position])
+            self._goto_lengths(*cfg.platform_lengths[position])
             self._shutdown()
 
 
-    def _goto(self, pitch: float, roll: float, height: float):
-        """Goto a specified position.
+    def _goto_lengths(self, lengths: list):
+        """Goto specified actuator lengths."""
 
-        The motors need to be powered on before calling this function and if necessary
-        turned off afterwards.
-        """
+        for motorid, extension in enumerate(lengths):
+            motor_id = str(motorid+1)
+            if extension < 0.0 or extension > cfg.actuatorStroke:
+                logging.error('Requested actuator length (%.3f m) is outside allowed limits', extension)
+                return
 
-        # Is the requested position achievable?
-        valid = True
-        if abs(pitch) > cfg.pitch_limit:
-            logging.warning('Requested pitch (%.1f°) is outside allowed limits', pitch)
-            valid = False
-
-        if abs(roll) > cfg.roll_limit:
-            logging.warning('Requested roll (%.2f°) is outside allowed limits', roll)
-            valid = False
-
-        if height < cfg.height_limit_min or height > cfg.height_limit_max:
-            logging.warning('Requested height (%.3f m) is outside allowed limits', height)
-            valid = False
-
-        if not valid:
-            return
-
-        # Where are we now? Calling this doesn't need the motors turned on
-        start_ext = self.at()
-
-        # Plan on how to move (one actuator at a time, shortest first)
-        _, _, end_ext = Platform.calcLinearLengths(pitch, roll, height)
-
-        # Store where we want to end up at
-        self.target_ext = end_ext
-
-        change = np.abs(np.array(end_ext) - np.array(start_ext))
-
-        # Don't bother if the extensions are close to the required
-        if np.all(change <= cfg.movement_tolerance):
-            logging.info('Already very close to requested attitude, not moving')
-            return
-
-        # TODO check that the requested lengths are achievable
-
-        # Do the longer extension changes first
-        sort_i = np.argsort(change)
-
-        # Make up a plan of required actuator extensions
-        plan = []
-        for i in sort_i[::-1]:
-            plan.append(plan_step(str(i+1), end_ext[i]))
-
-        # And carry out the plan
-        for i, step in enumerate(plan):
-            logging.info('Executing step %d of %d: move actuator %s to %f m',
-                         i+1, len(plan), step.motor_id, step.extension)
-            db.add_message_data(f'Moving actuator {step.motor_id} to {step.extension:.3f} m')
-
-            # Enable the relevant motor
-            a = self.act[step.motor_id]
+            a = self.act[motor_id]
             a.enable()
             sleep(0.1)
 
             if not a.enabled():
-                logging.warning('Could not enable motor controller %s', a.name)
+                logging.warning('Could not enable motor controller %s', motor_id)
                 continue
 
+            logging.info('Moving actuator {} to {%.3f} m', motor_id, extension)
+            db.add_message_data(f'Moving actuator {motor_id} to {extension:.3f} m')
             # Move the actuator
-            a.goto(step.extension)
+            a.goto(extension)
 
             # wait for it to reach the extension or timeout
             prev_at = a.at()
-            while abs(a.at() - step.extension) > self.at_tolerance:
-                logging.info('%.3f m to go', abs(a.at() - step.extension))
+            while abs(a.at() - extension) > self.at_tolerance:
+                logging.info('%.3f m to go', abs(a.at() - extension))
                 db.add_attitude_data(*self.at())
                 sleep(2.0)
 
                 if fabs(a.at() - prev_at) < 0.001:
-                    logging.warning('Movement timed out for step %i', i+1)
+                    logging.warning('Movement timed out')
+                    # TODO - sent a stop movement to actuator to ensure it stops!
                     break
-                prev_at = a.at()
 
-            logging.info('Finished executing step %d of %d', i+1, len(plan))
-            db.add_message_data(f'Finished moving actuator {step.motor_id} to {step.extension:.3f} m')
+            logging.info('Finished moving actuator')
+            db.add_message_data(f'Finished moving actuator {motor_id} to {extension:.3f} m')
             a.disable()
+
+    # def _goto(self, pitch: float, roll: float, height: float):
+    #     """Goto a specified position.
+
+    #     The motors need to be powered on before calling this function and if necessary
+    #     turned off afterwards.
+    #     """
+
+    #     # Is the requested position achievable?
+    #     valid = True
+    #     if abs(pitch) > cfg.pitch_limit:
+    #         logging.warning('Requested pitch (%.1f°) is outside allowed limits', pitch)
+    #         valid = False
+
+    #     if abs(roll) > cfg.roll_limit:
+    #         logging.warning('Requested roll (%.2f°) is outside allowed limits', roll)
+    #         valid = False
+
+    #     if height < cfg.height_limit_min or height > cfg.height_limit_max:
+    #         logging.warning('Requested height (%.3f m) is outside allowed limits', height)
+    #         valid = False
+
+    #     if not valid:
+    #         return
+
+    #     # Where are we now? Calling this doesn't need the motors turned on
+    #     start_ext = self.at()
+
+    #     # Plan on how to move (one actuator at a time, shortest first)
+    #     _, _, end_ext = Platform.calcLinearLengths(pitch, roll, height)
+
+    #     change = np.abs(np.array(end_ext) - np.array(start_ext))
+
+    #     # Don't bother if the extensions are close to the required
+    #     if np.all(change <= cfg.movement_tolerance):
+    #         logging.info('Already very close to requested attitude, not moving')
+    #         return
+
+    #     # TODO check that the requested lengths are achievable
+
+    #     # Do the longer extension changes first
+    #     sort_i = np.argsort(change)
+
+    #     # Make up a plan of required actuator extensions
+    #     plan = []
+    #     for i in sort_i[::-1]:
+    #         plan.append(plan_step(str(i+1), end_ext[i]))
+
+    #     # And carry out the plan
+    #     for i, step in enumerate(plan):
+    #         logging.info('Executing step %d of %d: move actuator %s to %f m',
+    #                      i+1, len(plan), step.motor_id, step.extension)
+    #         db.add_message_data(f'Moving actuator {step.motor_id} to {step.extension:.3f} m')
+
+    #         # Enable the relevant motor
+    #         a = self.act[step.motor_id]
+    #         a.enable()
+    #         sleep(0.1)
+
+    #         if not a.enabled():
+    #             logging.warning('Could not enable motor controller %s', a.name)
+    #             continue
+
+    #         # Move the actuator
+    #         a.goto(step.extension)
+
+    #         # wait for it to reach the extension or timeout
+    #         prev_at = a.at()
+    #         while abs(a.at() - step.extension) > self.at_tolerance:
+    #             logging.info('%.3f m to go', abs(a.at() - step.extension))
+    #             db.add_attitude_data(*self.at())
+    #             sleep(2.0)
+
+    #             if fabs(a.at() - prev_at) < 0.001:
+    #                 logging.warning('Movement timed out for step %i', i+1)
+    #                 break
+    #             prev_at = a.at()
+
+    #         logging.info('Finished executing step %d of %d', i+1, len(plan))
+    #         db.add_message_data(f'Finished moving actuator {step.motor_id} to {step.extension:.3f} m')
+    #         a.disable()
 
 
     def at(self) -> list[float]:
