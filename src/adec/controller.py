@@ -124,7 +124,7 @@ def main():
             continue
 
         if activity == state.WAITING:
-            if (np.any(abs(depth_mean - targets) < cfg.epth_tol)) & (depth_std <= cfg.std_tol):
+            if (np.any(abs(depth_mean - targets) < cfg.depth_tol)) & (depth_std <= cfg.std_tol):
                 logging.info('Reached and holding at a calibration depth (std = %.1f m)', depth_std)
                 activity.set(state.CALIBRATING)
             else:
@@ -176,7 +176,7 @@ def main():
                         # wait for the nortek to start pinging
                         sleep(15)
 
-                        p.map_beam()
+                        p.map_beam(10,10)
 
                         # nicely shutdown the nortek
                         sig100.send_signal(signal.SIGINT)
