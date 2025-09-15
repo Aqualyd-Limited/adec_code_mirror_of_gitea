@@ -60,7 +60,7 @@ class nortekControl:
         logging.info('Connecting to {}'.format(self.ipaddr))
         self.n = nortekComms(self.ipaddr, cfg.nortek_port)
         sleep(0.5)
-        self.db.add_status_data(f'Connected to Nortek with serial {self.n.serial}')
+        self.db.add_message_data(f'Connected to Nortek with serial {self.n.serial}')
 
         # Start the process of configuring it and starting to ping
         # force to the command state just to be sure
@@ -91,7 +91,7 @@ class nortekControl:
 
         avg_cur = utils.average_currents(cfg.current_average_over)
 
-        self.db.add_status_data('Started pinging')
+        self.db.add_message_data('Started pinging')
 
         # receive data
         while True:
@@ -165,7 +165,7 @@ class nortekControl:
             sleep(0.5)
             self.n.recv()  # should be a 3 line response
 
-            self.db.add_status_data('Stopped pinging')
+            self.db.add_message_data('Stopped pinging')
 
             logging.info('Closing network connection to Nortek')
             self.n.close()

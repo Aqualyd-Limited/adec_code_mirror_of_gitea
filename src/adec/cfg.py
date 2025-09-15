@@ -124,8 +124,8 @@ platform_pos = {'retract': [0.0, 0.0, height_centre],
                 'swap': [0.0, 0.0, height_limit_max],
                 'calibrate': [0.0, 0.0, height_centre]}
 
-platform_lengths = {'retract': [0.1, 0.1, 0.1],
-                    'swap': [0.2, 0.2, 0.2],
+platform_lengths = {'retract':   [0.1, 0.1, 0.1],
+                    'swap':      [0.2, 0.2, 0.2],
                     'calibrate': [0.1, 0.1, 0.1]}
 
 
@@ -142,8 +142,8 @@ ct_relay = relays['ct_sensor'].relay
 # Conductivity less than this means that the ADEC is out of water.
 # Seawater is around 50 mS/cm, freshwater is 0.5 to 1.5. Pure water
 # is around 0.0
-# ct_cond_out_of_water = 0.05
-ct_cond_out_of_water = -1.00  # for testing in air
+ct_cond_out_of_water = 0.05
+# ct_cond_out_of_water = -1.00  # for testing in air
 
 #######################################
 # Rotary actuators
@@ -156,7 +156,7 @@ rotary_port2 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LND01-if00-port0'
 rot_timeout = 600  # [s]
 
 # Absolute angular rotation needed for retrieved and deployed sphere/weight
-r1_stowed_angle = 44600  # [deg] almost tight in frame
+r1_stowed_angle = 44500  # [deg] almost tight in frame
 r1_deployed_angle = 31110  # [deg]  6 m below frame
 
 # for testing
@@ -205,4 +205,4 @@ nortek_stack = relays['nortek_1'].stack
 nortek_relays = [relays[r].relay for r in ['nortek_1', 'nortek_2', 'nortek_3', 'nortek_4']]
 
 # Time to wait after powering on a nortek before it's available for use
-nortek_wakeup_time = 20  # [s]
+nortek_wakeup_time = 30  # [s]

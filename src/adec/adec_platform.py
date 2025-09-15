@@ -13,6 +13,9 @@ platform_pos = namedtuple('platform_pos', ['pitch', 'roll', 'height'])
 
 db = utils.database(cfg.db_file)
 
+def power_off():
+    linear.power_off([1, 2, 3])
+
 class Platform():
     """Control the echosounder platform."""
 
@@ -82,12 +85,15 @@ class Platform():
 
         # just compare the target actuator lengths with the actual lengths to see if
         # we are at the target position
-        length_tol = 0.005  # [m]
+        length_tol = 0.010  # [m]
 
         for target, actual in zip(cfg.platform_lengths[position], self.at()):
+            # logging.warning('target = {%.3f}, actual = {%.3f}', target, actual)
             if fabs(target-actual) > length_tol:
+                logging.info('Linear not at {} position', position)
                 return False
 
+        logging.info('Linear at {} position', position)
         return True
 
 
@@ -113,7 +119,7 @@ class Platform():
 
         if not self.at_pos(position):
             self._startup()
-            self._goto_lengths(*cfg.platform_lengths[position])
+            self._goto_lengths(cfg.platform_lengths[position])
             self._shutdown()
 
 
@@ -263,7 +269,7 @@ class Platform():
 
         logging.info('Turning on power to all motor controllers')
         linear.power_on(cfg.stf_label)
-        sleep(10)  # they need time to start
+        sleep(15)  # they need time to start
 
         # Find the IP address of the motor controllers
         logging.info('Finding motor controller IP addresses')

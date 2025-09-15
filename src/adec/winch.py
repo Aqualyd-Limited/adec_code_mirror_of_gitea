@@ -6,6 +6,10 @@ import cfg
 import utils
 import lib8relind
 
+def power_down():
+    lib8relind.set(stack=cfg.r1_stack, relay=cfg.r1_relay, value=0)
+    lib8relind.set(stack=cfg.r2_stack, relay=cfg.r2_relay, value=0)
+
 class Winch:
     """Control the sphere and weight winch."""
 
@@ -119,7 +123,6 @@ class Winch:
         sleep(2.0)
 
         self.rot.open()
-
 
     def _shutdown(self):
 

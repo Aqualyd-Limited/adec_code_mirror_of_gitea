@@ -113,13 +113,15 @@ def run():
             logging.info('Last ADEC message in database is: "%s"', adec_last_msg)
 
             if len(adec_last_msg):
-                msg = ','.join(['$PADEM', utils.get_iso8601_now(), adec_last_msg])
+                msg = ','.join(['$PADEM', utils.get_time_now(), adec_last_msg])
                 m = msg + '*' + utils.NMEAchecksum(msg[1:]) + '\r\n'
-                logging.info('Sending %d byte message: "%s"', len(m), m)
-                ser.write(m.encode('ASCII'))
 
-                # Keep a db record of what was sent to the surface
-                db.add_comms_data('up', m)
+                if db.in_water(cfg.recent_period):
+                    logging.info('Sending %d byte message: "%s"', len(m), m)
+                    ser.write(m.encode('ASCII'))
+
+                    # Keep a db record of what was sent to the surface
+                    db.add_comms_data('up', m)
 
         sleep(cfg.status_interval)
 

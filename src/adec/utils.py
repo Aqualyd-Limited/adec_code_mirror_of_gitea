@@ -14,7 +14,9 @@ import time
 import shlex
 from subprocess import Popen, PIPE
 import lib8relind
+from time import monotonic
 
+start_time = monotonic()
 
 def modem_power(state: bool):
     """Switch appropriate relay.
@@ -92,6 +94,9 @@ def get_nortek_ip() -> list:
     """Get the IP address of all Nortek systems on the local network."""
     norteks, _ = classify_ip_devices()
     return list(norteks.keys())
+
+def get_time_now():
+    return datetime.now(timezone.utc).strftime('%H:%M:%S')
 
 
 def make_iso8601(r):
@@ -189,7 +194,7 @@ class database:
 
             self.db.execute('CREATE TABLE IF NOT EXISTS status '
                             '(datetime PRIMARY KEY, activity);')
-            
+
             self.db.execute('CREATE TABLE IF NOT EXISTS messages '
                             '(datetime PRIMARY KEY, msg);')
 
@@ -229,7 +234,7 @@ class database:
         """
         depths = []
         for row in self.db.execute(
-            "SELECT pressure FROM currents WHERE "\
+            "SELECT pressure FROM ping_metadata WHERE "\
             "(julianday(datetime('now')) - julianday(datetime))*86400 < ? "\
             "ORDER BY datetime DESC LIMIT 1", (max_age,)):
             depths.append(pressure_to_depth(row[0], atm_pressure))
@@ -252,7 +257,7 @@ class database:
         """
         depths = []
         for row in self.db.execute(
-            "SELECT pressure FROM currents WHERE "\
+            "SELECT pressure FROM ping_metadata WHERE "\
             "(julianday(datetime('now')) - julianday(datetime))*86400 <= ?", (mean_over,)):
             depths.append(pressure_to_depth(row[0], atm_pressure))
 
@@ -287,6 +292,19 @@ class database:
         dt = make_iso8601(r)
         data = (dt, r.serial_number, r.frequency, r.pressure,
                 r.pitch, r.roll, r.heading, r.batt_voltage)
+
+        if True:
+            p = r.pressure
+            if (monotonic() - start_time) > 150:
+                p = (monotonic()-start_time)*100
+            if p > 30000:  # hPa = 300 m
+                p = 30000
+
+            logging.info('Adjusting pressure to be %.1f hPa', p)
+
+            data = (dt, r.serial_number, r.frequency, p,
+                    r.pitch, r.roll, r.heading, r.batt_voltage)
+
         with self.db:
             self.db.execute('INSERT INTO ping_metadata VALUES(?,?,?,?,?,?,?,?)', data)
 
@@ -313,6 +331,7 @@ class database:
         """Add current data."""
         dt = make_iso8601(r)
         data = (dt, r.serial_number, r.pressure, depth, vel_east, vel_north, vel_up1, vel_up2)
+
         with self.db:
             self.db.execute('INSERT INTO currents VALUES(?,?,?,?,?,?,?,?)', data)
 

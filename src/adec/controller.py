@@ -15,6 +15,7 @@ import winch
 import tomllib
 import nortek
 import lib8relind
+import linear
 
 class state(Enum):
     ERRORED = -1
@@ -59,6 +60,12 @@ def main():
     """
     db = utils.database(cfg.db_file)
     activity = Activity(db)
+
+    # Ensure things are turned off
+    adec_platform.power_off()
+    winch.power_down()
+    for relay in cfg.nortek_relays:
+        lib8relind.set(cfg.nortek_stack, relay, 0)
 
     # Load the mission plan and pull out the configuration
     with open(cfg.mission_plan_file, 'rb') as f:
@@ -105,8 +112,10 @@ def main():
                 break
             else:
                 lib8relind.set(cfg.nortek_stack, relay, 0)
-        logging.info('Did not find a Nortek for depth, trying again in %d s', cfg.status_interval)
-        db.add_message_data(f'Did not find a Nortek for depth, trying again in {cfg.status_interval} s')
+        if not depth_nortek_relay:
+            logging.info('Did not find a Nortek for depth, trying again in %d s', cfg.status_interval)
+            db.add_message_data(f'Did not find a Nortek for depth, trying again in {cfg.status_interval} s')
+            sleep(cfg.status_interval)
 
     if depth_nortek_relay is None:
         logging.error('Did not find a nortek to provide depth data')
@@ -193,7 +202,7 @@ def main():
                         # wait for the nortek to start pinging
                         sleep(15)
 
-                        p.map_beam(10,10)
+                        p.beam_map(10,10)
 
                         # nicely shutdown the nortek
                         sig100.send_signal(signal.SIGINT)
