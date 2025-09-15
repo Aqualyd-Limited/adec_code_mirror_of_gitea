@@ -38,6 +38,9 @@ shallow_depth = 50.0  # [m]
 wait_shallow = 5  # [s] when shallow
 wait_deep = 30  # [s] when deep
 
+in_water_recheck = 30  # [s]]
+nortek_recheck = 30  # [s]]
+
 ######################################
 # Stack values for the SequentMicrosystems boards
 serial_ports_stack = 1

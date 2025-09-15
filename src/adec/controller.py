@@ -86,8 +86,8 @@ def main():
 
     # Pause until we're in the water
     while not db.in_water(cfg.recent_period):
-        logging.info('ADEC not in water, checking again in %d s', cfg.status_interval)
-        sleep(cfg.status_interval)
+        logging.info('ADEC not in water, checking again in %d s', cfg.in_water_recheck)
+        sleep(cfg.in_water_recheck)
 
     # Find and run a nortek - we need this for depth information
     logging.info('Searching for a Nortek to provide depth data')
@@ -114,9 +114,9 @@ def main():
             else:
                 lib8relind.set(cfg.nortek_stack, relay, 0)
         if not depth_nortek_relay:
-            logging.info('Did not find a Nortek for depth, trying again in %d s', cfg.status_interval)
-            db.add_message_data(f'No N for depth: {cfg.status_interval} s')
-            sleep(cfg.status_interval)
+            logging.info('Did not find a Nortek for depth, trying again in %d s', cfg.nortek_recheck)
+            db.add_message_data(f'No N for depth: {cfg.nortek_recheck} s')
+            sleep(cfg.nortek_recheck)
 
     if depth_nortek_relay is None:
         logging.error('Did not find a nortek to provide depth data')
