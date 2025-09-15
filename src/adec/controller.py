@@ -132,7 +132,7 @@ def main():
             activity.set(state.WAITING)
             if not disable_winch:
                 w.stow()  # we don't know the depth, so do this to be sure
-            p.goto_position('retract')
+            # p.goto_position('retract')
             sleep(cfg.wait_shallow)
             continue
 
@@ -141,7 +141,7 @@ def main():
             # db.add_message_data(f'At shallow depth ({depth_now:.1f} m), waiting')
             if not disable_winch:
                 w.stow()
-            p.goto_position('retract')
+            # p.goto_position('retract')
             activity.set(state.WAITING)
             sleep(cfg.wait_shallow)
             continue
@@ -163,7 +163,7 @@ def main():
 
             if not disable_winch:
                 w.deploy()
-            p.goto_position('calibrate')
+            # p.goto_position('calibrate')
 
             # Which target depth are we at?
             target = [t for t in targets if abs(t-depth_mean) < cfg.depth_tol]
