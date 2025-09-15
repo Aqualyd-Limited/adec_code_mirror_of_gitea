@@ -62,23 +62,23 @@ def run():
         else:
             ct_temp = ct_salinity = ''
 
-        sql = 'SELECT serial, pitch, roll FROM ping_metadata ' + where
+        sql = 'SELECT serial, pitch, roll, pressure FROM ping_metadata ' + where
         r = db.execute(sql, (recent,)).fetchone()
-        if r and len(r) >= 3:
+        if r and len(r) >= 4:
             serial_no = f'{r[0]:d}'
             pitch = f'{r[1]:.1f}'
             roll = f'{r[2]:.1f}'
+            depth = f'{utils.pressure_to_depth(r[3], atm_p):.1f}'
         else:
-            serial_no = pitch = roll = ''
+            serial_no = pitch = roll = depth = ''
 
-        sql = 'SELECT pressure, vel_east, vel_north FROM currents ' + where
+        sql = 'SELECT vel_east, vel_north FROM currents ' + where
         r = db.execute(sql, (recent,)).fetchone()
-        if r and len(r) >= 3:
-            depth = f'{utils.pressure_to_depth(r[0], atm_p):.1f}'
-            adcp_east = f'{r[1]:.1f}'
-            adcp_north = f'{r[2]:.1f}'
+        if r and len(r) >= 2:
+            adcp_east = f'{r[0]:.1f}'
+            adcp_north = f'{r[1]:.1f}'
         else:
-            depth = adcp_east = adcp_north = ''
+            adcp_east = adcp_north = ''
 
         r = db.execute('SELECT activity FROM status ' + where, (recent,)).fetchone()
         if r and len(r) >= 1:
