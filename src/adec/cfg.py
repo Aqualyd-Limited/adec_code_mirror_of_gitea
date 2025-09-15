@@ -179,7 +179,7 @@ modem_port = '/dev/serial/by-id/usb-FTDI_USB-RS422_Cable_FT875LU2-if00-port0'
 status_interval = 240  # [s] Time between sending of status messages over acoustic modem
 
 # Database data older than this is ignored when forming the status message
-recent_period = 120  # [s]
+recent_period = 480  # [s]
 
 modem_stack = relays['modem'].stack
 modem_relay = relays['modem'].relay

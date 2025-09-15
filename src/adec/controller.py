@@ -41,7 +41,7 @@ class Activity:
     def __eq__(self, other):
         return self.activity == other
 
-disable_winch = True
+disable_winch = False
 
 db = None
 sig100 = None
@@ -227,6 +227,7 @@ def main():
                 ip = utils.get_nortek_ip()
                 if len(ip):
                     sig100 = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
+                    sleep(60)  # wait for nortek to start sending out depth info
                 else:
                     logging.error('Did not refind the nortek that provides depth data')
                     db.add_message_data('No d N found')
