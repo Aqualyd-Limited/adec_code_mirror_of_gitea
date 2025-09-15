@@ -87,13 +87,13 @@ def run():
             adec_activity = ''
 
         # Format into a concise text string
-        msg = ','.join(['$PADEC', utils.get_iso8601_now(), env_current, env_voltage, env_temp, env_humidity,
+        msg = ','.join(['$PADEC', utils.get_time_now(), env_current, env_voltage, env_temp, env_humidity,
                         ct_temp, ct_salinity, depth, adcp_east, adcp_north, adec_activity,
                         serial_no, pitch, roll])
         m = msg + '*' + utils.NMEAchecksum(msg[1:]) + '\r\n'
 
         # And send it
-        if db.in_water(cfg.recent_period):
+        if db.in_water(cfg.recent_period) and adec_activity is not 'CALIBRATING':
             logging.info('Sending %d byte message: "%s"', len(m), m)
             ser.write(m.encode('ASCII'))
 
@@ -116,7 +116,7 @@ def run():
                 msg = ','.join(['$PADEM', utils.get_time_now(), adec_last_msg])
                 m = msg + '*' + utils.NMEAchecksum(msg[1:]) + '\r\n'
 
-                if db.in_water(cfg.recent_period):
+                if db.in_water(cfg.recent_period) and adec_activity is not 'CALIBRATING':
                     logging.info('Sending %d byte message: "%s"', len(m), m)
                     ser.write(m.encode('ASCII'))
 

@@ -91,7 +91,7 @@ def main():
 
     # Find and run a nortek - we need this for depth information
     logging.info('Searching for a Nortek to provide depth data')
-    db.add_message_data('Searching for Nortek to provide depth data')
+    db.add_message_data('Searching for depth N')
     depth_nortek_relay = None
 
     loop_count = 0
@@ -99,13 +99,13 @@ def main():
         loop_count += 1
         for relay in cfg.nortek_relays:
             logging.info('Turning on Nortek relay %d ', relay)
-            db.add_message_data(f'Turning on Nortek relay {relay}')
+            db.add_message_data(f'N {relay} on')
             lib8relind.set(cfg.nortek_stack, relay, 1)
             sleep(cfg.nortek_wakeup_time * loop_count)  # give more time if we have tried before
             ip = utils.get_nortek_ip()
             if len(ip):
                 logging.info('Using nortek on relay %d for depth data', relay)
-                db.add_message_data(f'Using nortek on relay {relay} for depth data')
+                db.add_message_data(f'Using {relay} for depth')
                 sig100 = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
                 # TODO the subprocess could fail without starting a nortek, so need
                 # to cope with that.
@@ -115,12 +115,12 @@ def main():
                 lib8relind.set(cfg.nortek_stack, relay, 0)
         if not depth_nortek_relay:
             logging.info('Did not find a Nortek for depth, trying again in %d s', cfg.status_interval)
-            db.add_message_data(f'Did not find a Nortek for depth, trying again in {cfg.status_interval} s')
+            db.add_message_data(f'No N for depth: {cfg.status_interval} s')
             sleep(cfg.status_interval)
 
     if depth_nortek_relay is None:
         logging.error('Did not find a nortek to provide depth data')
-        db.add_message_data('Did not find a nortek to provide depth data')
+        db.add_message_data('No N for depth')
 
     while True:
         depth_mean, depth_std = db.depth_stats(cfg.depth_over, atm_p)
@@ -128,7 +128,7 @@ def main():
 
         if depth_now is None:
             logging.info('No recent depth information available, waiting')
-            db.add_message_data('No recent depth information available, waiting')
+            # db.add_message_data('No recent depth information available, waiting')
             activity.set(state.WAITING)
             if not disable_winch:
                 w.stow()  # we don't know the depth, so do this to be sure
@@ -138,7 +138,7 @@ def main():
 
         if activity == state.WAITING and depth_now < cfg.shallow_depth:
             logging.info('At shallow depth (%.1f m), waiting', depth_now)
-            db.add_message_data(f'At shallow depth ({depth_now:.1f} m), waiting')
+            # db.add_message_data(f'At shallow depth ({depth_now:.1f} m), waiting')
             if not disable_winch:
                 w.stow()
             p.goto_position('retract')
@@ -149,17 +149,17 @@ def main():
         if activity == state.WAITING:
             if (np.any(abs(depth_mean - targets) < cfg.depth_tol)) & (depth_std <= cfg.std_tol):
                 logging.info('Reached and holding at a calibration depth (std = %.1f m)', depth_std)
-                db.add_message_data(f'Reached and holding at a calibration depth (std = {depth_std:.1f} m)')
+                # db.add_message_data(f'Reached and holding at a calibration depth (std = {depth_std:.1f} m)')
                 activity.set(state.CALIBRATING)
             else:
                 logging.info('At deep depth (%.1f m), waiting', depth_now)
-                db.add_message_data(f'At deep depth ({depth_now:.1f} m), waiting')
+                # db.add_message_data(f'At deep depth ({depth_now:.1f} m), waiting')
                 sleep(cfg.wait_deep)
                 continue
 
         if activity == state.CALIBRATING:
             logging.info('Calibrating')
-            db.add_message_data('Calibrating')
+            # db.add_message_data('Calibrating')
 
             if not disable_winch:
                 w.deploy()
@@ -172,8 +172,7 @@ def main():
                 tt = target[0]  # only work with the first target depth
                 logging.info('Starting calibration at requested depth of %.1f m '\
                              '(true depth is %.1f m)', tt, depth_now)
-                db.add_message_data(f'Starting calibration at requested depth of {tt:.1f} m '
-                                      '(true depth is {depth_now:.1f} m)')
+                db.add_message_data(f'S CAL at {tt:.1f} m ')
 
                 # to ensure we don't calibrate at this depth again
                 targets.remove(tt)
@@ -200,7 +199,7 @@ def main():
 
                     if len(ip) > 0:
                         logging.info('Calibrating Nortek at IP %s', ip[0])
-                        db.add_message_data(f'Calibrating Nortek at IP {ip[0]}')
+                        db.add_message_data('Cal N')
                         # run the separate nortek program
                         sig100 = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
                         # wait for the nortek to start pinging
@@ -220,17 +219,17 @@ def main():
 
                 logging.info('Calibration at %.1f m completed. '\
                              '%d calibration depths remaining', tt, len(targets))
-                db.add_message_data(f'Calibration at {tt:.1f} m completed. '
-                                      '{len(targets)} calibration depths remaining')
+                db.add_message_data(f'Cal done at {tt:.1f} m')
 
                 # Turn on the nortek that provides depth and start it running
                 lib8relind.set(cfg.nortek_stack, depth_nortek_relay, 1)
+                sleep(cfg.nortek_wakeup_time)
                 ip = utils.get_nortek_ip()
                 if len(ip):
                     sig100 = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
                 else:
                     logging.error('Did not refind the nortek that provides depth data')
-                    db.add_message_data('Did not refind the nortek that provides depth data')
+                    db.add_message_data('No d N found')
 
                 # go back to waiting after the calibration.
                 activity.set(state.WAITING)

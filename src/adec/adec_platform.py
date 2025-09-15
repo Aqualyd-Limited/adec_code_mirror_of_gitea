@@ -146,7 +146,7 @@ class Platform():
                 continue
 
             logging.info('Moving actuator {} to {%.3f} m', motor_id, extension)
-            db.add_message_data(f'Moving actuator {motor_id} to {extension:.3f} m')
+            # db.add_message_data(f'Moving actuator {motor_id} to {extension:.3f} m')
             # Move the actuator
             a.goto(extension)
 
@@ -163,7 +163,7 @@ class Platform():
                     break
 
             logging.info('Finished moving actuator')
-            db.add_message_data(f'Finished moving actuator {motor_id} to {extension:.3f} m')
+            # db.add_message_data(f'Finished moving actuator {motor_id} to {extension:.3f} m')
             a.disable()
 
     # def _goto(self, pitch: float, roll: float, height: float):

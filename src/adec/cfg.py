@@ -173,7 +173,7 @@ r2_relay = relays['rotary_2'].relay
 
 # modem_port = '/dev/ttySC5'  # RS422 comms
 modem_port = '/dev/serial/by-id/usb-FTDI_USB-RS422_Cable_FT875LU2-if00-port0'
-status_interval = 30  # [s] Time between sending of status messages over acoustic modem
+status_interval = 240  # [s] Time between sending of status messages over acoustic modem
 
 # Database data older than this is ignored when forming the status message
 recent_period = 120  # [s]
