@@ -30,7 +30,7 @@ os.makedirs(dbDirectory, exist_ok=True)
 # Parameters for deciding if the ADEC is stationary at a depth
 depth_over = 60.0  # [s] depth averaging time period
 max_age = 60.0  # [s] depths older than this aren't used
-depth_tol = 10.0  # [m]
+depth_tol = 20.0  # [m]
 std_tol = 5.0  # [m]
 shallow_depth = 50.0  # [m]
 
