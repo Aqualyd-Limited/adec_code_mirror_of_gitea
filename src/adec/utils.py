@@ -293,7 +293,7 @@ class database:
         data = (dt, r.serial_number, r.frequency, r.pressure,
                 r.pitch, r.roll, r.heading, r.batt_voltage)
 
-        if True:
+        if False:
             p = r.pressure
             if (monotonic() - start_time) > 150:
                 p = (monotonic()-start_time)*100
