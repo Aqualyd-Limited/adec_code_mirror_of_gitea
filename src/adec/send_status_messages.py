@@ -93,7 +93,7 @@ def run():
         m = msg + '*' + utils.NMEAchecksum(msg[1:]) + '\r\n'
 
         # And send it
-        if db.in_water(cfg.recent_period) and adec_activity is not 'CALIBRATING':
+        if db.in_water(cfg.recent_period) and (adec_activity == 'WAITING'):
             logging.info('Sending %d byte message: "%s"', len(m), m)
             ser.write(m.encode('ASCII'))
 
@@ -116,7 +116,7 @@ def run():
                 msg = ','.join(['$PADEM', utils.get_time_now(), adec_last_msg])
                 m = msg + '*' + utils.NMEAchecksum(msg[1:]) + '\r\n'
 
-                if db.in_water(cfg.recent_period) and adec_activity is not 'CALIBRATING':
+                if db.in_water(cfg.recent_period) and (adec_activity == 'WAITING'):
                     logging.info('Sending %d byte message: "%s"', len(m), m)
                     ser.write(m.encode('ASCII'))
 
