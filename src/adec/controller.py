@@ -41,6 +41,7 @@ class Activity:
     def __eq__(self, other):
         return self.activity == other
 
+disable_winch = True
 
 db = None
 sig100 = None
@@ -129,7 +130,8 @@ def main():
             logging.info('No recent depth information available, waiting')
             db.add_message_data('No recent depth information available, waiting')
             activity.set(state.WAITING)
-            w.stow()  # we don't know the depth, so do this to be sure
+            if not disable_winch:
+                w.stow()  # we don't know the depth, so do this to be sure
             p.goto_position('retract')
             sleep(cfg.wait_shallow)
             continue
@@ -137,7 +139,8 @@ def main():
         if activity == state.WAITING and depth_now < cfg.shallow_depth:
             logging.info('At shallow depth (%.1f m), waiting', depth_now)
             db.add_message_data(f'At shallow depth ({depth_now:.1f} m), waiting')
-            w.stow()
+            if not disable_winch:
+                w.stow()
             p.goto_position('retract')
             activity.set(state.WAITING)
             sleep(cfg.wait_shallow)
@@ -158,7 +161,8 @@ def main():
             logging.info('Calibrating')
             db.add_message_data('Calibrating')
 
-            w.deploy()
+            if not disable_winch:
+                w.deploy()
             p.goto_position('calibrate')
 
             # Which target depth are we at?
