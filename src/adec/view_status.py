@@ -23,7 +23,7 @@ queries = ["SELECT 'Battery current', format('%.2f A', current),"\
            "SELECT 'External temperature', format('%.1f °C', temperature),"\
                   "'Salinity', format('%.1f PSU', salinity) FROM ct",
            "SELECT 'Approx. depth', format('%.1f m', (pressure+950-1020)*100/(9.81*1025)) "\
-                    "FROM currents",
+                    "FROM ping_metadata",
            "SELECT 'Activity', activity FROM status",]
 
 def display_data():
