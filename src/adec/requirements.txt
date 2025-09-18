@@ -8,4 +8,5 @@ requests
 smbus
 gsw
 pyserial
-
+kivy
+kivy-garden
