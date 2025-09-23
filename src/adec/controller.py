@@ -136,6 +136,14 @@ def main():
             sleep(cfg.wait_shallow)
             continue
 
+        if activity == state.WAITING and not db.in_water(cfg.recent_period):
+            logging.info('ADEC not in water, waiting')
+            if not disable_winch:
+                w.stow()
+            # p.goto_position('retract')
+            sleep(cfg.in_water_recheck)
+            continue
+
         if activity == state.WAITING and depth_now < cfg.shallow_depth:
             logging.info('At shallow depth (%.1f m), waiting', depth_now)
             # db.add_message_data(f'At shallow depth ({depth_now:.1f} m), waiting')
