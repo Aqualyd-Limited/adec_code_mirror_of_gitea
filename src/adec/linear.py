@@ -109,6 +109,16 @@ class Linear:
 
         return None
 
+    def collate_status(self):
+        """Collate status information about the linear actuators."""
+        vel, curr, volt, temp = self.stats()
+        id = self.id
+        pos = self.at()
+        status = 'enabled' if self.enabled() else 'disabled'
+
+        # Uncomment this when able to test it
+        # utils.add_linear_data(id, temp, volt, curr, pos, status)
+
     def stats(self) -> tuple[float]:
         """Stats from the motor controller."""
         vel = self.a.get_immediate_velocity_actual()  # [rev/minute]
