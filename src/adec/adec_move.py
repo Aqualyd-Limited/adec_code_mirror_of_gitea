@@ -1,0 +1,392 @@
+import queue
+import sys
+import threading
+import tkinter as tk
+from functools import partial
+from time import sleep
+from tkinter import ttk
+
+# import adec_platform
+# import cfg
+# import utils
+# import winch
+
+# logger = utils.setupLogging(cfg.logDirectory, 'adec_move')
+
+
+def handle_uncaught_exception(exc_type, exc_value, exc_traceback):
+    logger.critical("Uncaught exception, application will terminate.",
+                    exc_info=(exc_type, exc_value, exc_traceback))
+
+
+sys.excepthook = handle_uncaught_exception
+
+
+# TODO: move to cfg module
+default_linear_speed = 20  # [mm/s]
+default_rotary_speed = 10  # [deg/s]
+
+repeat_delay = 10  # [ms]
+repeat_interval = 500  # [ms]
+
+
+def window_closed(root, job, q_rotary, q_linear):
+    """Call to nicely end the whole program."""
+    if job:
+        root.after_cancel(job)
+
+    q_rotary[0].put({'action': 'stop'})
+    q_linear[0].put({'action': 'stop'})
+    sleep(1)  # time for the threads to get the message and turn things off
+
+    root.quit()
+
+
+def on_exit(root, job, sig, q_rotary, q_linear):
+    """Call when the Windows cmd console closes."""
+    if job:
+        root.after_cancel(job)
+
+    root.quit()
+
+    # not sure why this call is needed...
+    if job:
+        window_closed(root, job, q_rotary, q_linear)
+
+
+class RepeatingButton(ttk.Button):
+    """Make a ttk.Button repeating like tk.Button can."""
+
+    def __init__(self, parent, text, command, repeat_delay=10, repeat_interval=500, **kwargs):
+        super().__init__(parent, text=text, **kwargs)
+        self.command = command
+        self.repeat_delay = repeat_delay
+        self.repeat_interval = repeat_interval
+        self._timer_id = None
+
+        # Bind press and release events to control the repeat loop
+        self.bind('<ButtonPress-1>', self._on_press)
+        self.bind('<ButtonRelease-1>', self._on_release)
+        self.bind('<Leave>', self._on_release)  # Stop if mouse leaves button area
+
+    def _on_press(self, event=None):
+        if 'disabled' not in self.state():
+            self._timer_id = self.after(self.repeat_delay, self._repeat_loop)
+
+    def _repeat_loop(self):
+        self.command()
+        self._timer_id = self.after(self.repeat_interval, self._repeat_loop)
+
+    def _on_release(self, event=None):
+        if self._timer_id and 'disabled' not in self.state():
+            self.after_cancel(self._timer_id)
+            self._timer_id = None
+
+
+class GUI:
+    def __init__(self, root, rotary_queues, linear_queues):
+
+        self.root = root
+        self.job = None
+        self.linear_queues = linear_queues
+        self.rotary_queues = rotary_queues
+
+        root.title("ADEC move")
+        # root.geometry("1000x800")
+        root.configure(background='gold1')
+
+        std_font = 'Helvetica'
+        std_size = 16
+        style = ttk.Style()
+        style.configure("TButton", font=(std_font, std_size))
+        style.configure('TLabel', font=(std_font, std_size))
+        style.configure('TEntry', font=(std_font, std_size))
+        style.configure('TCheckbutton', font=(std_font, std_size))
+
+        ctl_frame = ttk.Frame(self.root)
+        btn_frame = ttk.Frame(self.root)
+        ctl_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        btn_frame.pack(side=tk.TOP, fill=tk.X, expand=False)
+
+        rot_frame = ttk.Frame(ctl_frame)
+        rot_frame.pack(side=tk.TOP, fill=tk.X, expand=True)
+
+        ttk.Separator(ctl_frame, orient='horizontal').pack(side=tk.TOP, fill=tk.X)
+
+        linear_frame = ttk.Frame(ctl_frame)
+        linear_frame.pack(side=tk.TOP, fill=tk.X, expand=True)
+
+        ###########################################
+        # Rotary actuators
+        self.rotary_state = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            rot_frame,
+            text='Enable rotary actuator(s)',
+            variable=self.rotary_state,
+            command=self.toggle_rotary
+        ).pack(side=tk.TOP, pady=10, anchor=tk.W)
+
+        self.rot_buttons = []
+        self.rot_values = []
+        for act in range(2):
+            container = ttk.Frame(rot_frame)
+            container.pack(fill=tk.X, expand=tk.YES)
+
+            label = ttk.Label(container, text=f'Rotary {act+1}')
+            label.pack(side=tk.LEFT, fill=tk.X, expand=tk.NO, padx=10, pady=10)
+
+            up = RepeatingButton(
+                container,
+                text='Haul in',
+                state='disabled',
+                command=lambda n=act: self.move_rotary('haul in', n),
+                repeat_delay=repeat_delay,
+                repeat_interval=repeat_interval)
+            up.pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
+
+            down = RepeatingButton(
+                container,
+                text='Pay out',
+                state='disabled',
+                command=lambda n=act: self.move_rotary('pay out', n),
+                repeat_delay=repeat_delay,
+                repeat_interval=repeat_interval)
+            down.pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
+
+            self.rot_buttons.extend((up, down))
+
+            # A label showing the line out
+            self.rot_values.append(tk.StringVar(value='-- mm'))
+            ttk.Label(container, textvariable=self.rot_values[-1])\
+                .pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
+
+        container = ttk.Frame(rot_frame)
+        container.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+        ttk.Label(container, text='Speed:').pack(side=tk.LEFT, padx=10, pady=10)
+        self.rot_speed = tk.DoubleVar(value=default_rotary_speed)
+        ttk.Entry(
+            container,
+            textvariable=self.rot_speed,
+            justify='right',
+            width=10,
+            style='TEntry',
+            font=style.lookup('TEntry', 'font')
+            ).pack(side=tk.LEFT, padx=5, fill=tk.X, expand=tk.NO)
+        ttk.Label(container, text=' °/s').pack(side=tk.LEFT, padx=10, pady=10)
+
+        ###########################################
+        # linear actuators
+        self.linear_state = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            linear_frame,
+            text='Enable linear actuators',
+            variable=self.linear_state,
+            command=self.toggle_linear
+        ).pack(side=tk.TOP, pady=10, anchor=tk.W)
+
+        self.linear_together = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            linear_frame,
+            text='Move together',
+            variable=self.linear_together
+        ).pack(side=tk.TOP, pady=10, anchor=tk.W)
+
+        self.linear_buttons = []
+        self.linear_values = []
+        for act in range(3):
+            container = ttk.Frame(linear_frame)
+            container.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+
+            label = ttk.Label(container, text=f'Linear {act+1}')
+            label.pack(side=tk.LEFT, fill=tk.X, expand=tk.NO, padx=10, pady=10)
+
+            up = RepeatingButton(
+                container,
+                text='Raise',
+                state='disabled',
+                command=lambda n=act: self.move_linear('raise', n),
+                repeat_delay=repeat_delay,
+                repeat_interval=repeat_interval)
+            up.pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
+
+            down = RepeatingButton(
+                container,
+                text='Lower',
+                state='disabled',
+                command=lambda n=act: self.move_linear('lower', n),
+                repeat_delay=repeat_delay,
+                repeat_interval=repeat_interval)
+            down.pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
+
+            self.linear_buttons.extend((up, down))
+
+            # A label showing the extension out
+            self.linear_values.append(tk.StringVar(value='-- mm'))
+            ttk.Label(container, textvariable=self.linear_values[-1])\
+                .pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
+
+        container = ttk.Frame(linear_frame)
+        container.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+        ttk.Label(container, text='Speed:').pack(side=tk.LEFT, padx=10, pady=10)
+        self.linear_speed = tk.DoubleVar(value=default_linear_speed)
+        ttk.Entry(
+            container,
+            textvariable=self.linear_speed,
+            justify='right',
+            width=10,
+            style='TEntry',
+            font=style.lookup('TEntry', 'font')
+            ).pack(side=tk.LEFT, padx=5, fill=tk.X, expand=tk.NO)
+        ttk.Label(container, text=' mm/s').pack(side=tk.LEFT, padx=10, pady=10)
+
+        ttk.Separator(ctl_frame, orient='horizontal').pack(side=tk.TOP, fill=tk.X)
+
+        # Buttons
+        close_btn = ttk.Button(btn_frame, text='Close', command=self.close)
+        close_btn.pack(side=tk.RIGHT, padx=5, pady=5)
+
+    def move_linear(self, direction, act_no):
+        """Move the linear actuators as per the GUI."""
+        def _move(speed, dir, act):
+            self.linear_queues[0].put({
+                'action': 'move',
+                'speed': speed,
+                'dir': dir,
+                'actuator': act
+            })
+
+        if self.linear_together.get():
+            for act in range(3):
+                _move(self.linear_speed.get(), direction, act)
+        else:
+            _move(self.linear_speed.get(), direction, act_no)
+
+    def move_rotary(self, direction, act_no):
+        """Move the rotary actuators as per the GUI."""
+        self.rotary_queues[0].put({
+            'action': 'move',
+            'speed': self.rot_speed.get(),
+            'actuator': act_no,
+            'dir': direction
+            })
+
+    def close(self):
+        window_closed(self.root, None, self.rotary_queues, self.linear_queues)
+
+    def toggle_linear(self):
+        """Turn on or off the linear actuators."""
+        state = self.linear_state.get()
+
+        # sends command to the linear thread
+        if state:
+            self.linear_queues[0].put({'action': 'start'})
+        else:
+            self.linear_queues[0].put({'action': 'stop'})
+
+        # and sort the buttons too
+        for b in self.linear_buttons:
+            if state:
+                b.configure(state=tk.NORMAL)
+            else:
+                b.configure(state=tk.DISABLED)
+
+    def toggle_rotary(self):
+        """Turn on or off the rotary actuators."""
+        state = self.rotary_state.get()
+
+        # sends command to the rotary thread
+        if state:
+            self.rotary_queues[0].put({'action': 'start'})
+        else:
+            self.rotary_queues[0].put({'action': 'stop'})
+
+        # and sort the buttons too
+        for b in self.rot_buttons:
+            if state:
+                b.configure(state=tk.NORMAL)
+            else:
+                b.configure(state=tk.DISABLED)
+
+
+def linear_control(q_in, q_out):
+    """Control the linear actuators.
+
+    Expects to run in it's own thread and communicates with the actuators.
+    """
+
+    # p = adec_platform.Platform()
+
+    while True:
+        while not q_in.empty():
+            msg = q_in.get()
+            if msg['action'] == 'start':
+                print('Turning on the linear actuators')
+                # p.power_on()
+            if msg['action'] == 'stop':
+                print('Turning off the linear actuators')
+                # p.power_off()
+            if msg['action'] == 'move':
+                # p.extend(msg['speed'])  # TODO: add direction and actuator number
+                print(f'{msg["dir"]} {msg["actuator"]} at {msg["speed"]} mm/s')
+        sleep(0.2)
+
+
+def rotary_control(q_in, q_out):
+    """Control the rotary actuators.
+
+    Expects to run in it's own thread and communicates with the actuators.
+    """
+
+    # r = winch.Winch()  # this only controls winch 1
+
+    while True:
+        while not q_in.empty():
+            msg = q_in.get()
+            if msg['action'] == 'start':
+                print('Turning on the rotary actuator(s)')
+                # r._startup()
+            if msg['action'] == 'stop':
+                print('Turning off the rotary actuator(s)')
+                # r._shutdown()
+            if msg['action'] == 'move':
+                # r.rotate(msg['speed'])  # TODO: add direction
+                print(f'{msg["dir"]} {msg["actuator"]} at {msg["speed"]} °/s')
+        sleep(0.2)
+
+
+######################################################################################
+def main():
+    """A simple GUI to control ADEC rotary and linear actuators."""
+
+    # Ordered (to, from)
+    q_rotary = (queue.Queue(), queue.Queue())
+    q_linear = (queue.Queue(), queue.Queue())
+
+    t_rotary = threading.Thread(target=rotary_control, args=(q_rotary[0], q_rotary[1]))
+    t_linear = threading.Thread(target=linear_control, args=(q_linear[0], q_linear[1]))
+
+    # so the threads close when main() ends
+    t_rotary.daemon = True
+    t_linear.daemon = True
+
+    root = tk.Tk()
+    gui = GUI(root, q_rotary, q_linear)
+
+    t_rotary.start()
+    t_linear.start()
+
+    # For Windows, catch when the console is closed
+    if sys.platform == "win32":
+        import win32api
+        win32api.SetConsoleCtrlHandler(
+            partial(on_exit, gui.root, gui.job, q_rotary, q_linear),
+            True
+            )
+
+    # Start the Tkinter event loop
+    root.protocol("WM_DELETE_WINDOW", lambda: window_closed(root, gui.job, q_rotary, q_linear))
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
