@@ -12,8 +12,7 @@ import lib16univin
 import SM16relind
 import utils
 
-relay = SM16re
-lind.SM16relind(cfg.linear_stack)
+relay = SM16relind.SM16relind(cfg.linear_stack)
 
 def power_on(names: list):
     """
