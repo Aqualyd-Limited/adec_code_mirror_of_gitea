@@ -63,7 +63,16 @@ def on_exit(root, job, sig, q_rotary, q_linear):
 class RepeatingButton(ttk.Button):
     """Make a ttk.Button repeating like tk.Button can."""
 
-    def __init__(self, parent, text, command, key=None, repeat_delay=10, repeat_interval=500, **kwargs):
+    def __init__(
+        self,
+        parent,
+        text,
+        command,
+        key=None,
+        repeat_delay=10,
+        repeat_interval=500,
+        **kwargs
+        ):
         super().__init__(master=parent, text=text, command=command, **kwargs)
         self.command = command
         self.repeat_delay = repeat_delay

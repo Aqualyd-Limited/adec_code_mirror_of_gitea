@@ -3,14 +3,14 @@
 A simple GUI to display ADEC status that runs on the internal ADEC
 computer. Most data shown comes from the sqlite database.
 """
-import tkinter as tk
-import sqlite3
-from tkinter import ttk
 import datetime as dt
+import sqlite3
+import tkinter as tk
+from tkinter import ttk
+
+import cfg
 import lib8relind
 import SM16relind
-import cfg
-
 
 query_interval = 5000  # [ms]
 
@@ -25,6 +25,7 @@ queries = ["SELECT 'Battery current', format('%.2f A', current),"\
            "SELECT 'Approx. depth', format('%.1f m', (pressure+950-1020)*100/(9.81*1025)) "\
                     "FROM ping_metadata",
            "SELECT 'Activity', activity FROM status",]
+
 
 def display_data():
     # Connect to the database
@@ -71,6 +72,7 @@ def display_data():
             tree.insert("", "end", values=(name[0]+' power', 'on'))
 
     root.after(query_interval, display_data)
+
 
 # Create the main window
 root = tk.Tk()

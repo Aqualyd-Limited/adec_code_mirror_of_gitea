@@ -167,7 +167,7 @@ class Linear:
         logging.debug('This is absolute steps of %d', step_target)
         # Absolute position request
         self.a.feed_to_position(step_target)
-        # TODO - consider monitoring the position and applying feedback. This will
+        # TODO: - consider monitoring the position and applying feedback. This will
         # deal with the motor missing steps.
 
     def move(self, speed: int, timeout: int = 500):
@@ -226,7 +226,7 @@ class STFMotor:
         rv = self.get_revision_level()
         logging.debug("Revision Level is %d", rv)
 
-    def ip_addr(self):  # noqa: D102
+    def ip_addr(self):
         return self.ip
 
     def setup_motor(self, accl_decl_rate=0.4, gearing=200, jog_speed=0.4, velocity=0.4):
@@ -247,127 +247,127 @@ class STFMotor:
         # Is only read at power up
         return self.scl_send_command(f'ZS{timeout}')
 
-    def get_model_revision(self):  # noqa: D102
+    def get_model_revision(self):
         s = self.scl_send_command("MV", 'none')
         return ''.join([x for x in s if x in string.printable])
 
-    def get_revision_level(self):  # noqa: D102
+    def get_revision_level(self):
         return self.scl_send_command("RV", 'value')
 
-    def get_alarm_code(self):  # noqa: D102
+    def get_alarm_code(self):
         return self.scl_send_command("AL", 'value')
 
-    def get_request_status(self):  # noqa: D102
+    def get_request_status(self):
         return self.scl_send_command("RS", 'value')
 
-    def no_operation(self):  # noqa: D102
+    def no_operation(self):
         self.scl_send_command("NO")
 
-    def reset(self):  # noqa: D102
+    def reset(self):
         self.scl_send_command("RE")
 
-    def set_velocity_max(self, rps):  # noqa: D102
+    def set_velocity_max(self, rps):
         self.scl_send_command("VM" + str(round(rps, 4)))
 
-    def set_jog_speed(self, rps):  # noqa: D102
+    def set_jog_speed(self, rps):
         self.scl_send_command("JS" + str(round(rps, 4)))
 
-    def set_change_speed(self, rps):  # noqa: D102
+    def set_change_speed(self, rps):
         self.scl_send_command("CS" + str(round(rps, 4)))
 
-    def set_velocity(self, rps):  # noqa: D102
+    def set_velocity(self, rps):
         self.scl_send_command("VE" + str(round(rps, 4)))
 
-    def check_accl_range(self, rpsps):  # noqa: D102
+    def check_accl_range(self, rpsps):
         if (rpsps < 0.167 or rpsps > 5461.167):
             logging.error("ERROR: rpsps is out of range: %f", rpsps)
             raise ValueError("rpsps is out of range: " + str(rpsps))
 
-    def set_acceleration_rate(self, rpsps):  # noqa: D102
+    def set_acceleration_rate(self, rpsps):
         """ Minimum of 0.167 per manual."""
         self.check_accl_range(rpsps)
         self.scl_send_command("AC" + (str)(rpsps))
 
-    def set_decceleration_rate(self, rpsps):  # noqa: D102
+    def set_decceleration_rate(self, rpsps):
         self.check_accl_range(rpsps)
         self.scl_send_command("DE" + (str)(rpsps))
 
-    def get_acceleration_rate(self):  # noqa: D102
+    def get_acceleration_rate(self):
         return self.scl_send_command("AC", 'value')
 
-    def get_decceleration_rate(self):  # noqa: D102
+    def get_decceleration_rate(self):
         return self.scl_send_command("DE", 'value')
 
-    def set_jog_acceleration_rate(self, rpsps):  # noqa: D102
+    def set_jog_acceleration_rate(self, rpsps):
         self.check_accl_range(rpsps)
         self.scl_send_command("JA" + (str)(rpsps))
 
-    def set_jog_decceleration_rate(self, rpsps):  # noqa: D102
+    def set_jog_decceleration_rate(self, rpsps):
         self.check_accl_range(rpsps)
         self.scl_send_command("JL" + (str)(rpsps))
 
-    def get_jog_acceleration_rate(self):  # noqa: D102
+    def get_jog_acceleration_rate(self):
         return self.scl_send_command("JA", 'value')
 
-    def get_jog_decceleration_rate(self):  # noqa: D102
+    def get_jog_decceleration_rate(self):
         return self.scl_send_command("JL", 'value')
 
-    def commence_jogging(self):  # noqa: D102
+    def commence_jogging(self):
         self.scl_send_command("CJ")
 
-    def stop_jogging(self):  # noqa: D102
+    def stop_jogging(self):
         self.scl_send_command("SJ")
 
-    def stop_and_kill(self, decel_rate=""):  # noqa: D102
+    def stop_and_kill(self, decel_rate=""):
         self.scl_send_command("SK"+decel_rate)
 
-    def move_distance(self, steps):  # noqa: D102
+    def move_distance(self, steps):
         self.scl_send_command("DI" + (str)(steps))
 
-    def feed_to_length(self, steps):  # noqa: D102
+    def feed_to_length(self, steps):
         self.move_distance(steps)
         self.scl_send_command("FL")
 
-    def feed_to_position(self, steps):  # noqa: D102
+    def feed_to_position(self, steps):
         logging.info("Feeding to %d", steps)
         self.move_distance(steps)
         self.scl_send_command("FP")
 
-    def set_position_limit(self, steps):  # noqa: D102
+    def set_position_limit(self, steps):
         self.scl_send_command("PL" + (str)(steps))
 
-    def get_position_limit(self):  # noqa: D102
+    def get_position_limit(self):
         return self.scl_send_command("PL", 'value')
 
-    def set_motor_enable(self):  # noqa: D102
+    def set_motor_enable(self):
         self.scl_send_command("ME")
 
-    def set_motor_disable(self):  # noqa: D102
+    def set_motor_disable(self):
         if self.sock:
             self.scl_send_command("MD")
 
-    def stop(self):  # noqa: D102
+    def stop(self):
         self.scl_send_command("ST")
 
-    def seek_home(self, append):  # noqa: D102
+    def seek_home(self, append):
         self.scl_send_command("SH" + (str)(append))
 
-    def enable_input(self, append):  # noqa: D102
+    def enable_input(self, append):
         self.scl_send_command("SI" + (str)(append))
 
-    def set_position(self, fv):  # noqa: D102
+    def set_position(self, fv):
         self.scl_send_command("SP" + (str)(fv))
 
-    def get_mechanical_gearing(self):  # noqa: D102
+    def get_mechanical_gearing(self):
         return self.mechanical_gearing
 
-    def set_mechanical_gearing(self, mg):  # noqa: D102
+    def set_mechanical_gearing(self, mg):
         self.mechanical_gearing = mg
 
-    def get_last_electronic_gearing(self):  # noqa: D102
+    def get_last_electronic_gearing(self):
         return self.motor_gearing
 
-    def set_electronic_gearing(self, pulses_per_revolution):  # noqa: D102
+    def set_electronic_gearing(self, pulses_per_revolution):
 
         # 200=1.8 degrees steps
         # 400=0.9 degree steps
@@ -375,25 +375,25 @@ class STFMotor:
         self.motor_gearing = pulses_per_revolution
         return self.scl_send_command("EG" + (str)(pulses_per_revolution))
 
-    def get_immediate_current(self):  # noqa: D102
+    def get_immediate_current(self):
         return self.scl_send_command("IC", 'value_hex_signed')*0.01  # [A]
 
-    def get_immediate_temperature(self):  # noqa: D102
+    def get_immediate_temperature(self):
         return self.scl_send_command("IT", 'value_hex_signed')*0.1  # [V]
 
-    def get_immediate_voltage(self):  # noqa: D102
+    def get_immediate_voltage(self):
         return self.scl_send_command("IU", 'value_hex_signed')*0.1  # [V]
 
-    def get_immediate_velocity_actual(self):  # noqa: D102
+    def get_immediate_velocity_actual(self):
         return self.scl_send_command("IV0", 'value_hex_signed')
 
-    def get_immediate_velocity_target(self):  # noqa: D102
+    def get_immediate_velocity_target(self):
         return self.scl_send_command("IV1", 'value_hex_signed')
 
-    def get_motor_current_rated(self):  # noqa: D102
+    def get_motor_current_rated(self):
         return self.scl_send_command("MC", 'value')
 
-    def set_motor_current_rated(self, current):  # noqa: D102
+    def set_motor_current_rated(self, current):
         self.scl_send_command("MC" + str(current))
 
     def teardown(self):

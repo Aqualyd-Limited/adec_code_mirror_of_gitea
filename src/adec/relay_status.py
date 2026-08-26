@@ -1,11 +1,12 @@
+import cfg
 import lib8relind
 import SM16relind
-import cfg
 
 # ANSI codes to highlight and unhighlight text
 # currently we reverse the background and foreground colours
 ON = '\033[7m'  # highlight
 OFF = '\033[27m'  # unhighlight
+
 
 def main(args):
 
@@ -17,7 +18,7 @@ def main(args):
             print(f'{ON}{i:d}{OFF} ', end='')
         else:
             print(f'{i:d} ', end='')
-    print('')
+    print()
 
     relay = SM16relind.SM16relind(0)
     print('Solid-state relays: ', end='')
@@ -26,9 +27,10 @@ def main(args):
             print(f'{ON}{i:d}{OFF} ', end='')
         else:
             print(f'{i:d} ', end='')
-    print('')
+    print()
 
     return 0
+
 
 if __name__ == '__main__':
     import sys

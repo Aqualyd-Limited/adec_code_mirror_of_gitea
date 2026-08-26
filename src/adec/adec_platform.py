@@ -8,7 +8,7 @@ import linear
 import numpy as np
 import utils
 
-#from scipy.optimize import minimize
+# from scipy.optimize import minimize
 
 plan_step = namedtuple('plan_step', ['motor_id', 'extension'])
 platform_pos = namedtuple('platform_pos', ['pitch', 'roll', 'height'])
@@ -20,7 +20,7 @@ def power_off():
     linear.power_off([1, 2, 3])
 
 
-class Platform():
+class Platform:
     """Control the echosounder platform."""
 
     def __init__(self):
@@ -97,9 +97,9 @@ class Platform():
         """Returns whether the platform is at the most recently named
         position, within a tolerance."""
 
-        if position not in cfg.platform_pos.keys():
+        if position not in cfg.platform_pos:
             logging.error('Requested goto position (%s) is not known', position)
-            return
+            return False
 
         # just compare the target actuator lengths with the actual lengths to see if
         # we are at the target position
@@ -129,7 +129,7 @@ class Platform():
     def goto_position(self, position: str):
         """Goto a named platform position."""
 
-        if position not in cfg.platform_pos.keys():
+        if position not in cfg.platform_pos:
             logging.error('Requested goto position (%s) is not known', position)
             return
 
@@ -144,13 +144,17 @@ class Platform():
         for motorid, extension in enumerate(lengths):
             motor_id = str(motorid+1)
             if extension < 0.0 or extension > cfg.actuatorStroke:
-                logging.error('Requested actuator length (%.3f m) is outside allowed limits', extension)
+                logging.error(
+                    'Requested actuator length (%.3f m) is outside allowed limits', extension
+                    )
                 return
 
             a = self.act[motor_id]
 
             if abs(a.at() - extension) < self.at_tolerance:
-                logging.info('Actuator %s already at requested length of %.3f m', motor_id, extension)
+                logging.info(
+                    'Actuator %s already at requested length of %.3f m', motor_id, extension
+                    )
                 continue
 
             a.enable()
@@ -174,7 +178,7 @@ class Platform():
 
                 if fabs(a.at() - prev_at) < 0.001:
                     logging.warning('Movement timed out')
-                    # TODO - sent a stop movement to actuator to ensure it stops!
+                    # TODO: - sent a stop movement to actuator to ensure it stops!
                     break
 
             logging.info('Finished moving actuator')
@@ -218,7 +222,7 @@ class Platform():
     #         logging.info('Already very close to requested attitude, not moving')
     #         return
 
-    #     # TODO check that the requested lengths are achievable
+    #     # TODO: check that the requested lengths are achievable
 
     #     # Do the longer extension changes first
     #     sort_i = np.argsort(change)
@@ -259,7 +263,9 @@ class Platform():
     #             prev_at = a.at()
 
     #         logging.info('Finished executing step %d of %d', i+1, len(plan))
-    #         db.add_message_data(f'Finished moving actuator {step.motor_id} to {step.extension:.3f} m')
+    #         db.add_message_data(
+    #           f'Finished moving actuator {step.motor_id} to {step.extension:.3f} m'
+    #           )
     #         a.disable()
 
     def at(self) -> list[float]:
@@ -306,7 +312,6 @@ class Platform():
         logging.info('Turning off power to all motor controllers')
         linear.power_off([1, 2, 3])
 
-
     @staticmethod
     def attitudeFromLengths(lengths: list[float]):
         """Calculates the attitude from the actuator lengths.
@@ -333,7 +338,7 @@ class Platform():
             _, actExt = Platform.calcLinearLengths(x[0], x[1], x[2], log=False)
             return np.sum((actExt - np.array(lengths))**2)
 
-        #res = minimize(func, [0.0, 0.0, cfg.height_centre], method='Nelder-Mead',
+        # res = minimize(func, [0.0, 0.0, cfg.height_centre], method='Nelder-Mead',
         #            bounds=[(-cfg.pitch_limit, cfg.pitch_limit),
         #                    (-cfg.roll_limit, cfg.roll_limit),
         #                    (cfg.height_limit_min, cfg.height_limit_max)],
@@ -342,9 +347,8 @@ class Platform():
         # if not res.success:
         #     logging.warning('Failed to estimate platform attitude from lengths: %s', res.message)
 
-        #return res.x
+        # return res.x
         return (0.0, 0.0, .1)
-
 
     @staticmethod
     def calcLinearLengths(pitch: float, roll: float, height: float, log: bool = True):
@@ -387,7 +391,9 @@ class Platform():
         if abs(roll) > cfg.roll_limit:
             logging.error('Requested roll is outside the limit (%.1f deg)', cfg.roll_limit)
         if abs(height) > cfg.height_limit_max:
-            logging.error('Requested height is greater than the limit (%.1f m)', cfg.height_limit_max)
+            logging.error(
+                'Requested height is greater than the limit (%.1f m)', cfg.height_limit_max
+                )
         if abs(height) < cfg.height_limit_min:
             logging.error('Requested height is less than the limit (%.1f m)', cfg.height_limit_min)
 
@@ -415,7 +421,9 @@ class Platform():
             actLengths[i] = length
 
         if log:
-            logging.info(f'To get pitch = {pitch:.1f}°, roll = {roll:.1f}°, height = {height:.3f} m:')
+            logging.info(
+                f'To get pitch = {pitch:.1f}°, roll = {roll:.1f}°, height = {height:.3f} m:'
+                )
         actExtensions = []
         for i in range(3):
             extension = actLengths[i]-cfg.actuatorMinLength
@@ -424,8 +432,12 @@ class Platform():
                 logging.info(f'\tActuator {i+1}: length = {actLengths[i]:.3f} m, '
                             f'extension = {extension:.3f} m')
                 if extension < 0.0:
-                    logging.warning(f'Extension for actuator {i+1} is too short at {extension:.3f} m.')
+                    logging.warning(
+                        f'Extension for actuator {i+1} is too short at {extension:.3f} m.'
+                        )
                 if extension > cfg.actuatorStroke:
-                    logging.warning(f'Extension for actuator {i+1} is too long at {extension:.3f} m.')
+                    logging.warning(
+                        f'Extension for actuator {i+1} is too long at {extension:.3f} m.'
+                        )
 
         return (actFinal, actLengths, actExtensions)

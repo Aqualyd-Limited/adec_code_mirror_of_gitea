@@ -1,14 +1,16 @@
-import logging
-import utils
-import cfg
-import sys
-import numpy as np
-from time import sleep, monotonic
-from collections import namedtuple
 import datetime as dt
+import logging
+import sys
+from collections import namedtuple
+from time import monotonic, sleep
+
+import cfg
+import numpy as np
+import utils
 
 data = namedtuple('data', ['year', 'month', 'day', 'hour', 'minute',
                     'second', 'microseconds', 'serial_number', 'pressure'])
+
 
 def main(args):
 
@@ -49,6 +51,7 @@ def main(args):
     db.close()
 
     return 0
+
 
 if __name__ == '__main__':
 

@@ -1,7 +1,8 @@
 #!/home/adec/venvs/adec/bin/python
+import subprocess
 import tkinter as tk
 from tkinter import ttk
-import subprocess
+
 import cfg
 
 # These arguments must match those in the adec.py script.
@@ -11,8 +12,10 @@ args = [('--raise_platform', 'Raise platform'),
         ('--stop', 'Stop deployment'),
         ('--shutdown', 'Shutdown ADEC system')]
 
+
 def do_action(action):
-    subprocess.run(['adec', action], cwd=cfg.projectDir)
+    subprocess.run(['adec', action], cwd=cfg.projectDir, check=True)
+
 
 def create_app():
     """A simple GUI to control ADEC functions."""
@@ -31,6 +34,7 @@ def create_app():
 
     # Start the Tkinter event loop
     root.mainloop()
+
 
 if __name__ == "__main__":
     create_app()

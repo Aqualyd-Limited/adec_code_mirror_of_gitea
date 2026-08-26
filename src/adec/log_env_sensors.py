@@ -1,10 +1,11 @@
 """Log system information."""
 
-from time import sleep
+import logging
 import traceback
+from time import sleep
+
 import cfg
 import utils
-import logging
 from ina260 import INA260  # ADEC power supply current and voltage sensor (ala, battery)
 
 # At some point the ADEC internal environment sensors will be
@@ -16,15 +17,15 @@ if use_sense:
 else:
     # Refer to the Adafruit docs for the BNO085 IMU sensor breakout board on how
     # to install these Python packages
-    import board
-    import busio
-    from math import atan2, asin, degrees
-    from adafruit_bno08x import BNO_REPORT_ROTATION_VECTOR
-    from adafruit_bno08x.i2c import BNO08X_I2C
+    from math import asin, atan2, degrees
 
     # The temp, pressure, and humidity sensor
     # Install the Pimoroni bme680 library at https://github.com/pimoroni/bme680-python
     import bme680
+    import board
+    import busio
+    from adafruit_bno08x import BNO_REPORT_ROTATION_VECTOR
+    from adafruit_bno08x.i2c import BNO08X_I2C
 
     def quaternion_to_euler(q_x, q_y, q_z, q_w):
         # x-axis rotation
@@ -33,12 +34,12 @@ else:
         pitch = asin(2.0*(q_w*q_y - q_z*q_x))
         # z-axis rotation
         yaw = atan2(2.0*(q_w*q_z + q_x*q_y), 1.0-2.0*(q_y**2 + q_z**2))
-        
+
         return degrees(roll), degrees(pitch), degrees(yaw)
 
 
-
 db = None
+
 
 def run():
     logging.info('Configuring internal environmental sensors')
@@ -78,13 +79,14 @@ def run():
 
             logging.info('Storing data to database')
             db.add_environment_data(ina.voltage(),
-                                    ina.current(), 
+                                    ina.current(),
                                     bme.data.temperature,
                                     bme.data.humidity,
                                     bme.data.pressure,
                                     pitch, roll, yaw)
 
         sleep(cfg.environmental_interval)
+
 
 def cleanup():
     if db:
@@ -112,5 +114,3 @@ if __name__ == "__main__":
         logging.error(''.join(tb).replace('\n', ' '))
     finally:
         cleanup()
-
-

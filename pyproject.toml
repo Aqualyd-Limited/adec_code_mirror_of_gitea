@@ -30,6 +30,7 @@ ignore = [
     "E226", # missing whitespace around arthmetic operator
     "TD002", # missing todo author
     "TD003", # missing todo link
+    "root-logger-call",
 ]
 extend-select = [
     "B006",     # do not use mutable structures for argument defaults

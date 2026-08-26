@@ -1,11 +1,12 @@
-import traceback
-import serial
-from collections import namedtuple
-import utils
-import cfg
 import logging
-import SM16relind
+import traceback
+from collections import namedtuple
+
+import cfg
 import gsw
+import serial
+import SM16relind
+import utils
 
 # Units of these are:
 # conductivity: [mS/cm]
@@ -18,6 +19,7 @@ ct_measurement = namedtuple('ct_measurement', ['model', 'serial', 'conductivity'
 
 db = None
 ser = None
+
 
 def run():
     while True:
@@ -62,6 +64,7 @@ def cleanup():
     rel.set(cfg.ct_relay, 0)
 
     logging.info('Ending ct program')
+
 
 if __name__ == "__main__":
 

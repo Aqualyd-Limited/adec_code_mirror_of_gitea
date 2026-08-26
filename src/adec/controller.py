@@ -1,27 +1,30 @@
 """Code to control the ADEC overall."""
 
-import traceback
-import sys
+import logging
 import signal
 import subprocess
-from enum import Enum
-import utils
-import numpy as np
-import cfg
-import logging
-from time import sleep, monotonic
-import adec_platform
-import winch
+import sys
 import tomllib
-import nortek
+import traceback
+from enum import Enum
+from time import monotonic, sleep
+
+import adec_platform
+import cfg
 import lib8relind
 import linear
+import nortek
+import numpy as np
+import utils
+import winch
+
 
 class state(Enum):
     ERRORED = -1
     STARTUP = 0
     WAITING = 1
     CALIBRATING = 2
+
 
 class Activity:
 
@@ -41,10 +44,12 @@ class Activity:
     def __eq__(self, other):
         return self.activity == other
 
+
 disable_winch = False
 
 db = None
 sig100 = None
+
 
 def main():
     """Overall control of the ADEC.
@@ -157,7 +162,9 @@ def main():
         if activity == state.WAITING:
             if (np.any(abs(depth_mean - targets) < cfg.depth_tol)) & (depth_std <= cfg.std_tol):
                 logging.info('Reached and holding at a calibration depth (std = %.1f m)', depth_std)
-                # db.add_message_data(f'Reached and holding at a calibration depth (std = {depth_std:.1f} m)')
+                # db.add_message_data(
+                #  f'Reached and holding at a calibration depth (std = {depth_std:.1f} m)'
+                # )
                 activity.set(state.CALIBRATING)
             else:
                 logging.info('At deep depth (%.1f m), waiting', depth_now)
@@ -178,7 +185,7 @@ def main():
 
             if target:
                 tt = target[0]  # only work with the first target depth
-                logging.info('Starting calibration at requested depth of %.1f m '\
+                logging.info('Starting calibration at requested depth of %.1f m '
                              '(true depth is %.1f m)', tt, depth_now)
                 db.add_message_data(f'S CAL at {tt:.1f} m ')
 
@@ -213,7 +220,7 @@ def main():
                         # wait for the nortek to start pinging
                         sleep(15)
 
-                        p.beam_map(10,10)
+                        p.beam_map(10, 10)
 
                         # nicely shutdown the nortek
                         sig100.send_signal(signal.SIGINT)
@@ -225,7 +232,7 @@ def main():
                     logging.info('Turning off Nortek relay %d', relay)
                     lib8relind.set(cfg.nortek_stack, relay, 0)
 
-                logging.info('Calibration at %.1f m completed. '\
+                logging.info('Calibration at %.1f m completed. '
                              '%d calibration depths remaining', tt, len(targets))
                 db.add_message_data(f'Cal done at {tt:.1f} m')
 
@@ -271,4 +278,3 @@ if __name__ == "__main__":
         logging.error(''.join(tb).replace('\n', ' '))
     finally:
         cleanup()
-

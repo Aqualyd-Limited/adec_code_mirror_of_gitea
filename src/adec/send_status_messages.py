@@ -1,15 +1,17 @@
 """Send status messages to the surface using the acoustic modem."""
 
-from time import sleep
-import traceback
-import serial
-import utils
-import cfg
 import logging
 import tomllib
+import traceback
+from time import sleep
+
+import cfg
+import serial
+import utils
 
 db = None  # database connection
 ser = None  # serial port for modem
+
 
 def run():
 
@@ -29,7 +31,7 @@ def run():
     logging.info('Turning on modem')
     utils.modem_power(1)  # turn on
     logging.info('Waiting for modem to power up')
-    sleep(10)  # TODO Check if this is sufficient!
+    sleep(10)  # TODO: Check if this is sufficient!
 
     logging.info('Connecting to acoustic modem on port %s', cfg.modem_port)
     ser = serial.Serial(port=cfg.modem_port, baudrate=9600)
@@ -124,6 +126,7 @@ def run():
                     db.add_comms_data('up', m)
 
         sleep(cfg.status_interval)
+
 
 def cleanup():
     if db:

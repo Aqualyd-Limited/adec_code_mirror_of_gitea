@@ -1,19 +1,20 @@
 #!/home/adec/venvs/adec/bin/python
 
-import subprocess
-from argparse import ArgumentParser
 import logging
-import cfg
+import subprocess
 import sys
-import utils
+from argparse import ArgumentParser
+
 import adec_platform
+import cfg
+import utils
 
 
 def main():
     utils.setupLogging(cfg.logDirectory, 'adec')
-    desc = 'Use this program to raise and lower the transducer platform, to '\
-            'tell the system to start and stop operating, and to shut the '\
-            'ADEC computer down prior to turning off the power.'
+    desc = ('Use this program to raise and lower the transducer platform, to '
+            'tell the system to start and stop operating, and to shut the '
+            'ADEC computer down prior to turning off the power.')
     try:
         # Parse the command line arguments
         parser = ArgumentParser(description=desc)

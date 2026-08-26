@@ -1,18 +1,20 @@
 """Communicate with a Nortek Signature100."""
 
-import sys
-import socket
-import requests
-from time import sleep
-from collections import namedtuple
-import struct
-import logging
 import csv
+import logging
+import socket
+import struct
+import sys
+from collections import namedtuple
 from datetime import datetime, timezone
-import numpy as np
-import utils
+from time import sleep
+
 import cfg
 import lib8relind
+import numpy as np
+import requests
+import utils
+
 
 def turn_all_off():
     logging.info('Turning all Nortek relays off')

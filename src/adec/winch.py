@@ -1,10 +1,11 @@
-from enum import Enum
 import logging
-import rotary
+from enum import Enum
 from time import sleep
+
 import cfg
-import utils
 import lib8relind
+import rotary
+import utils
 
 
 def power_down():
@@ -140,7 +141,3 @@ class Winch:
         sleep(1.0)
         lib8relind.set(stack=cfg.r1_stack, relay=cfg.r1_relay, value=0)
         self.powered = False
-
-
-
-

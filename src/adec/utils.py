@@ -1,22 +1,24 @@
 """Utility code."""
 
-from pathlib import Path
-import sqlite3
 import logging
 import logging.handlers
-from datetime import datetime, timezone
-import numpy as np
-import cfg
 import os
-import socket
-import requests
-import time
 import shlex
-from subprocess import Popen, PIPE
-import lib8relind
+import socket
+import sqlite3
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from subprocess import PIPE, Popen
 from time import monotonic
 
+import cfg
+import lib8relind
+import numpy as np
+import requests
+
 start_time = monotonic()
+
 
 def modem_power(state: bool):
     """Switch appropriate relay.
@@ -95,6 +97,7 @@ def get_nortek_ip() -> list:
     norteks, _ = classify_ip_devices()
     return list(norteks.keys())
 
+
 def get_time_now():
     return datetime.now(timezone.utc).strftime('%H:%M:%S')
 
@@ -109,9 +112,10 @@ def make_iso8601(r):
 def get_iso8601_now():
     """Return time now in iso8601 format, UTC timezone."""
     return datetime.now(timezone.utc)\
-            .isoformat(sep=' ',timespec='milliseconds').replace('+00:00', 'Z')
+            .isoformat(sep=' ', timespec='milliseconds').replace('+00:00', 'Z')
 
-def pressure_to_depth(p:float, atm_p: float) -> float:
+
+def pressure_to_depth(p: float, atm_p: float) -> float:
     """Convert total pressure to depth.
 
     Parameters
@@ -131,7 +135,7 @@ def pressure_to_depth(p:float, atm_p: float) -> float:
             / (cfg.seawater_density * cfg.gravity)
 
 
-def depth_to_pressure(d:float, atm_p: float) -> float:
+def depth_to_pressure(d: float, atm_p: float) -> float:
     """Convert depth to total pressure
 
     Parameters
@@ -151,7 +155,7 @@ def depth_to_pressure(d:float, atm_p: float) -> float:
             - cfg.factory_pressure_offset + atm_p
 
 
-class average_currents():
+class average_currents:
     """Calculate average currents."""
 
     def __init__(self, length):
@@ -243,7 +247,6 @@ class database:
                 return depths[0]
             else:
                 return None
-
 
     def depth_stats(self, mean_over: float, atm_pressure: float):
         """
@@ -374,6 +377,7 @@ class database:
         """Close the connection."""
         self.db.close()
 
+
 def NMEAchecksum(sentence: str) -> str:
     """Calculates the NMEA checksum for a given sentence.
 
@@ -387,6 +391,7 @@ def NMEAchecksum(sentence: str) -> str:
     for char in sentence:
         checksum ^= ord(char)
     return f"{checksum:02X}"
+
 
 def setupLogging(log_dir, label, level=logging.INFO):
     """Set up info, warning, and error message logger to a file and to the console."""

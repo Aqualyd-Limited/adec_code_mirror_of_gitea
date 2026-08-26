@@ -2,16 +2,17 @@
 
 Use in conjunction with a null modem cable to provide data to the adecStatus.py code.
 """
-import serial
-from time import sleep
 import datetime as dt
+from time import sleep
+
+import serial
 
 env_current = 0.567
 env_voltage = 14.3
 env_temp = 26.4
 env_humidity = 56.3
 ct_temp = -0.5
-ct_salinity= 35.2
+ct_salinity = 35.2
 adcp_east = 0.543
 adcp_north = 0.03
 adec_activity = 'WAITING'

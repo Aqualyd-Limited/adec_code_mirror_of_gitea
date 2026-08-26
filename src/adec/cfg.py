@@ -1,8 +1,8 @@
 """Global variables and settings."""
 
-from pathlib import Path
 import os
 from collections import namedtuple
+from pathlib import Path
 
 # Hard coded defaults. Could move these to a config file.
 if os.name == 'nt':
@@ -106,19 +106,19 @@ actuatorStroke = 0.200  # [m]
 actuatorMaxLength = actuatorMinLength + actuatorStroke  # [m]
 
 # Coordinates of the actuator connections to the base (x,y,z) [m]
-actBase = [[0.0,    0.0,    0.0],  # act 1
+actBase = [[0.0, 0.0, 0.0],  # act 1
            [0.5911, 1.0239, 0.0],  # act 2
            [-0.5911, 1.0239, 0.0]]  # act 3
 
 # Coordinates of the actuator connections to the platform (x,y) [m]
-actPlatform = [[0.0,    -0.3800],  # act 1
-               [0.3594,  0.5875],  # act 2
-               [-0.3594,  0.5875]]  # act 3 (x,y) [m]
+actPlatform = [[0.0, -0.3800],  # act 1
+               [0.3594, 0.5875],  # act 2
+               [-0.3594, 0.5875]]  # act 3 (x,y) [m]
 
 # Predefined platform positions
 
 # These are valid when the plate is level
-height_limit_min = 0.52 # [m]
+height_limit_min = 0.52  # [m]
 height_limit_max = 0.68  # [m]
 height_centre = (height_limit_max + height_limit_min)/2
 
@@ -163,8 +163,8 @@ r1_stowed_angle = 44500  # [deg] almost tight in frame
 r1_deployed_angle = 31110  # [deg]  6 m below frame
 
 # for testing
-#r1_stowed_angle = 45000  # [deg]
-#r1_deployed_angle = 44800.0  # [deg]
+# r1_stowed_angle = 45000  # [deg]
+# r1_deployed_angle = 44800.0  # [deg]
 
 r1_stack = relays['rotary_1'].stack
 r1_relay = relays['rotary_1'].relay
