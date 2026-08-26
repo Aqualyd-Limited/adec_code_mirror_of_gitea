@@ -15,15 +15,15 @@ import SM16relind
 query_interval = 5000  # [ms]
 
 # The query output should be pairs of name and value
-queries = ["SELECT 'Battery current', format('%.2f A', current),"\
-                  "'Battery voltage', format('%.1f V', voltage),"\
-                  "'Internal temperature', format('%.1f °C', temperature),"\
-                  "'Internal humidity', format('%.1f %%', humidity),"\
-                  "'Internal pressure', format('%.1f hPa', pressure) FROM environment",
-           "SELECT 'External temperature', format('%.1f °C', temperature),"\
-                  "'Salinity', format('%.1f PSU', salinity) FROM ct",
-           "SELECT 'Approx. depth', format('%.1f m', (pressure+950-1020)*100/(9.81*1025)) "\
-                    "FROM ping_metadata",
+queries = [("SELECT 'Battery current', format('%.2f A', current),"
+                  "'Battery voltage', format('%.1f V', voltage),"
+                  "'Internal temperature', format('%.1f °C', temperature),"
+                  "'Internal humidity', format('%.1f %%', humidity),"
+                  "'Internal pressure', format('%.1f hPa', pressure) FROM environment"),
+           ("SELECT 'External temperature', format('%.1f °C', temperature),"
+                  "'Salinity', format('%.1f PSU', salinity) FROM ct"),
+           ("SELECT 'Approx. depth', format('%.1f m', (pressure+950-1020)*100/(9.81*1025)) "
+                    "FROM ping_metadata"),
            "SELECT 'Activity', activity FROM status",]
 
 

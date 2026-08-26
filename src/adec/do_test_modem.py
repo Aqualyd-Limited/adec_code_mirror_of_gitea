@@ -4,7 +4,6 @@ from time import sleep
 import cfg
 import lib8relind
 import serial
-import utils
 
 # Turn modem power on
 lib8relind.set(cfg.modem_stack, cfg.modem_relay, 1)

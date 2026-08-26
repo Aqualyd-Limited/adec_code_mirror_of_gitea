@@ -1,10 +1,10 @@
 """Test the linear actuator."""
 
 # %%
-import linear
 from time import sleep
+
+import linear
 import utils
-import cfg
 
 # Turn on 48V power supply
 # rel.set(16, 1)

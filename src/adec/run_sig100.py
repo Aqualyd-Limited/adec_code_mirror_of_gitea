@@ -1,13 +1,14 @@
 """Control a Nortek Signature100 for echosounder calibration."""
 
-import sys
-from functools import partial
-from argparse import ArgumentParser
 import logging
 import signal
+import sys
+from argparse import ArgumentParser
+from functools import partial
+
 import cfg
-import utils
 import nortek
+import utils
 
 
 def signal_handler(nor_control, sig, frame):

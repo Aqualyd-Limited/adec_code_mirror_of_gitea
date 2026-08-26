@@ -103,10 +103,7 @@ def run():
         send_msgs = True
         if send_msgs:
             r = db.execute('SELECT msg from messages ' + where, (recent,)).fetchone()
-            if r and len(r) >= 1:
-                adec_last_msg = r[0]
-            else:
-                adec_last_msg = ''
+            adec_last_msg = r[0] if r and len(r) >= 1 else ''
             logging.info('Last ADEC message in database is: "%s"', adec_last_msg)
 
             if len(adec_last_msg):

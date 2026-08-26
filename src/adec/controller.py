@@ -12,7 +12,6 @@ from time import monotonic, sleep
 import adec_platform
 import cfg
 import lib8relind
-import linear
 import nortek
 import numpy as np
 import utils

@@ -1,4 +1,3 @@
-import cfg
 import lib8relind
 import SM16relind
 
