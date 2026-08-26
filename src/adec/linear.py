@@ -10,7 +10,6 @@ import time
 import cfg
 import lib16univin
 import SM16relind
-import utils
 
 relay = SM16relind.SM16relind(cfg.linear_stack)
 
@@ -71,7 +70,7 @@ class Linear:
 
         # Using the potentiometer calculate the position of the extension and set
         # the correct number of absolute steps in the motor controller.
-        abs_steps = int(round(self.at() * self.steps_per_m))  # [steps]
+        abs_steps = round(self.at() * self.steps_per_m)  # [steps]
         logging.debug('Actuator is at absolute position of %.1f mm', self.at()*1e3)
         self.a.set_position(abs_steps)
         logging.debug('Set controller current step value to %d', abs_steps)
