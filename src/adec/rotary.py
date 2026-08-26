@@ -129,8 +129,40 @@ class Rotary:
 
     def move_at_speed(self, speed: float, timeout: int):
         """Move at speed with timeout."""
-        # TODO: set timeout
-        # cmd = struct.pack('>cIiIB', bytes('K', 'ASCII'), int(speed*1000))
+
+        """
+        Config packet is:
+
+        byte 0: 0x92
+        byte 1: uint8
+            bit 0 set to 1 to enable failsafe mode, 0 to disable
+            bit 1 to 0
+            bit 2 to 1 (continuous failsafe mode)
+            bit 3 to 0 or 1 (failsafe coast mode)
+            bit 4 to 0 or 1 (enable failsafe brake mode, ignored if bit 3 is set)
+        bytes 2-5: uint32
+            timeout in milliseconds. accurate to 100 ms
+        bytes 6-9: int32
+            failsafe position in millidegrees, ignored when byte 1, bit 3 or 4 is set
+
+        Need to disable 0x92 when finished with manual moving
+        Need to set velocity to 0 when wanting to stop (or let timeout happen?)
+
+        set velocity with:
+        byte 0: 0x57 'W' (set velocity setpoint)
+        bytes 1-4: int32
+            speed in millidegrees per minute. postive and negative for direction
+        """
+        # enable and configure timeout
+        # cmd = struct.pack('>BBIi', 0x92, 0b00001101, timeout, 0)
+
+        # disable timeout
+        # cmd = struct.pack('>BBIi', 0x92, 0b00001100, timeout, 0)
+
+        # self._send(cmd)
+
+        # Then rotate at speed
+        # cmd = struct.pack('>ci', bytes('W', 'ASCII'), int(speed*1000))
         # return self._send(cmd)
 
     def _send(self, cmd: bytearray) -> bytearray:
@@ -161,6 +193,6 @@ class Rotary:
         """
         crc = 0
         for byte in packet:
-            temp = struct.unpack('B',  byte.to_bytes())
+            temp = struct.unpack('B', byte.to_bytes())
             crc = table[crc ^ temp[0]]
         return crc

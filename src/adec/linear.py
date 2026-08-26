@@ -14,6 +14,7 @@ import utils
 
 relay = SM16relind.SM16relind(cfg.linear_stack)
 
+
 def power_on(names: list):
     """
     Parameters
@@ -169,9 +170,14 @@ class Linear:
         # TODO - consider monitoring the position and applying feedback. This will
         # deal with the motor missing steps.
 
-    def move(self, speed, timeout=500):
-        """Move the actuator at given speed with timeout."""
-        # self.a.XXX()
+    def move(self, speed: int, timeout: int = 500):
+        """Move the actuator at given speed with timeout [ms]."""
+        self.a.set_watchdog_timeout(timeout)  # non-zero enables the timeout
+        self.a.set_jog_speed(speed)  # what are the units? rps? Convert from mm/s?
+        self.a.commence_jogging()
+
+        # self.a.stop_jogging()
+        # self.a.set_watchdog_timeout(0)  # A 0 value disables the timeout
 
 
 def stm_ascii_only(text):
@@ -236,6 +242,10 @@ class STFMotor:
         self.set_jog_decceleration_rate(accl_decl_rate)
         self.set_jog_acceleration_rate(accl_decl_rate)
         self.set_jog_speed(jog_speed)
+
+    def set_watchdog_timeout(self, timeout: int = 0):
+        # Is only read at power up
+        return self.scl_send_command(f'ZS{timeout}')
 
     def get_model_revision(self):  # noqa: D102
         s = self.scl_send_command("MV", 'none')
