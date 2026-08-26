@@ -2,6 +2,7 @@ import queue
 import sys
 import threading
 import tkinter as tk
+from datetime import datetime as dt
 from functools import partial
 from time import sleep
 from tkinter import ttk
@@ -29,14 +30,16 @@ default_rotary_speed = 10  # [deg/s]
 repeat_delay = 10  # [ms]
 repeat_interval = 500  # [ms]
 
+status_interval = 0.5  # [s]
+
 
 def window_closed(root, job, q_rotary, q_linear):
     """Call to nicely end the whole program."""
     if job:
         root.after_cancel(job)
 
-    q_rotary[0].put({'action': 'stop'})
-    q_linear[0].put({'action': 'stop'})
+    q_rotary.put({'action': 'stop'})
+    q_linear.put({'action': 'stop'})
     sleep(1)  # time for the threads to get the message and turn things off
 
     root.quit()
@@ -84,12 +87,13 @@ class RepeatingButton(ttk.Button):
 
 
 class GUI:
-    def __init__(self, root, rotary_queues, linear_queues):
+    def __init__(self, root, rotary_queue, linear_queue, status_queue):
 
         self.root = root
         self.job = None
-        self.linear_queues = linear_queues
-        self.rotary_queues = rotary_queues
+        self.linear_queue = linear_queue
+        self.rotary_queue = rotary_queue
+        self.status_queue = status_queue
 
         root.title("ADEC move")
         # root.geometry("1000x800")
@@ -156,7 +160,7 @@ class GUI:
             self.rot_buttons.extend((up, down))
 
             # A label showing the line out
-            self.rot_values.append(tk.StringVar(value='-- mm'))
+            self.rot_values.append(tk.StringVar(value='-- °'))
             ttk.Label(container, textvariable=self.rot_values[-1])\
                 .pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
 
@@ -245,10 +249,27 @@ class GUI:
         close_btn = ttk.Button(btn_frame, text='Close', command=self.close)
         close_btn.pack(side=tk.RIGHT, padx=5, pady=5)
 
+        self.update_status()
+
+    def update_status(self):
+        """Updates the actuator position display."""
+
+        while not self.status_queue.empty():
+            msg = self.status_queue.get(block=False)
+            print(f'Received msg on status queue: {msg}')
+
+            if msg['actuator'] == 'linear':
+                for i in range(3):
+                    self.linear_values[i].set(f'{msg[i]:.1f} mm')
+            elif msg['actuator'] == 'rotary':
+                self.rotary_values[0].set(f'{msg["angle"]:.1f} °')
+
+        self.job = self.root.after(status_interval, self.update_status)
+
     def move_linear(self, direction, act_no):
         """Move the linear actuators as per the GUI."""
         def _move(speed, dir, act):
-            self.linear_queues[0].put({
+            self.linear_queue.put({
                 'action': 'move',
                 'speed': speed,
                 'dir': dir,
@@ -263,7 +284,7 @@ class GUI:
 
     def move_rotary(self, direction, act_no):
         """Move the rotary actuators as per the GUI."""
-        self.rotary_queues[0].put({
+        self.rotary_queue.put({
             'action': 'move',
             'speed': self.rot_speed.get(),
             'actuator': act_no,
@@ -271,7 +292,7 @@ class GUI:
             })
 
     def close(self):
-        window_closed(self.root, None, self.rotary_queues, self.linear_queues)
+        window_closed(self.root, None, self.rotary_queue, self.linear_queue)
 
     def toggle_linear(self):
         """Turn on or off the linear actuators."""
@@ -279,9 +300,9 @@ class GUI:
 
         # sends command to the linear thread
         if state:
-            self.linear_queues[0].put({'action': 'start'})
+            self.linear_queue.put({'action': 'start'})
         else:
-            self.linear_queues[0].put({'action': 'stop'})
+            self.linear_queue.put({'action': 'stop'})
 
         # and sort the buttons too
         for b in self.linear_buttons:
@@ -296,9 +317,9 @@ class GUI:
 
         # sends command to the rotary thread
         if state:
-            self.rotary_queues[0].put({'action': 'start'})
+            self.rotary_queue.put({'action': 'start'})
         else:
-            self.rotary_queues[0].put({'action': 'stop'})
+            self.rotary_queue.put({'action': 'stop'})
 
         # and sort the buttons too
         for b in self.rot_buttons:
@@ -308,69 +329,97 @@ class GUI:
                 b.configure(state=tk.DISABLED)
 
 
-def linear_control(q_in, q_out):
+def linear_control(q_cmd, q_status):
     """Control the linear actuators.
 
     Expects to run in it's own thread and communicates with the actuators.
     """
 
+    # How often to send position information to the GUI
+    position_interval = 1  # [s]
+
     # p = adec_platform.Platform()
 
+    last_position_time = dt.now(dt.UTC)
+
     while True:
-        while not q_in.empty():
-            msg = q_in.get()
+        while not q_cmd.empty():
+            msg = q_cmd.get()
             if msg['action'] == 'start':
                 print('Turning on the linear actuators')
-                # p.power_on()
+                # p._startup()
+                # p.enable_all()
             if msg['action'] == 'stop':
                 print('Turning off the linear actuators')
-                # p.power_off()
+                # p._shutdown()
+                # p.disable_all()
             if msg['action'] == 'move':
-                # p.extend(msg['speed'])  # TODO: add direction and actuator number
+                # p.move(msg['speed'], msg['actuator'])  # TODO: add direction
                 print(f'{msg["dir"]} {msg["actuator"]} at {msg["speed"]} mm/s')
+
         sleep(0.2)
 
+        # periodically get the actuator positions and send back to GUI
+        if (dt.now(dt.UTC) - last_position_time).total_seconds() >= position_interval:
+            q_status.put({'actuator': 'linear', 0: 200.0, 1: 201.9, 2: 202.4})
+            last_position_time = dt.now(dt.UTC)
 
-def rotary_control(q_in, q_out):
+
+def rotary_control(q_cmd, q_status):
     """Control the rotary actuators.
 
     Expects to run in it's own thread and communicates with the actuators.
     """
 
-    # r = winch.Winch()  # this only controls winch 1
+    # How often to send position information to the GUI
+    position_interval = 1  # [s]
+
+    # w = winch.Winch()  # this only controls winch 1
+
+    last_position_time = dt.now(dt.UTC)
 
     while True:
-        while not q_in.empty():
-            msg = q_in.get()
+        while not q_cmd.empty():
+            msg = q_cmd.get()
             if msg['action'] == 'start':
                 print('Turning on the rotary actuator(s)')
-                # r._startup()
+                # w._startup()
+                # w.rot.enable()
             if msg['action'] == 'stop':
                 print('Turning off the rotary actuator(s)')
-                # r._shutdown()
+                # w.rot.disable()
+                # w._shutdown()
             if msg['action'] == 'move':
-                # r.rotate(msg['speed'])  # TODO: add direction
+                # w.move(msg['speed'])  # TODO: add direction
                 print(f'{msg["dir"]} {msg["actuator"]} at {msg["speed"]} °/s')
+
         sleep(0.2)
+
+        # periodically get the actuator positions and send back to GUI
+        if (dt.now(dt.UTC) - last_position_time).total_seconds() >= position_interval:
+            q_status.put({'actuator': 'rotary', 'angle': 12345.5})
+            last_position_time = dt.now(dt.UTC)
 
 
 ######################################################################################
 def main():
     """A simple GUI to control ADEC rotary and linear actuators."""
 
-    # Ordered (to, from)
-    q_rotary = (queue.Queue(), queue.Queue())
-    q_linear = (queue.Queue(), queue.Queue())
+    # Rotary and linear queues flow from GUI to individual threads
+    # Status queue flows from individual threads to GUI
+    q_rotary = queue.Queue()
+    q_linear = queue.Queue()
+    q_status = queue.Queue()
 
-    t_rotary = threading.Thread(target=rotary_control, args=(q_rotary[0], q_rotary[1]))
-    t_linear = threading.Thread(target=linear_control, args=(q_linear[0], q_linear[1]))
+    t_rotary = threading.Thread(target=rotary_control, args=(q_rotary, q_status))
+    t_linear = threading.Thread(target=linear_control, args=(q_linear, q_status))
 
     # so the threads close when main() ends
     t_rotary.daemon = True
     t_linear.daemon = True
 
     root = tk.Tk()
-    gui = GUI(root, q_rotary, q_linear)
+    gui = GUI(root, q_rotary, q_linear, q_status)
 
     t_rotary.start()
     t_linear.start()

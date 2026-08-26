@@ -125,6 +125,12 @@ class Rotary:
         db.add_message_data(f'Rotary actuator going to {angle:.1f} deg at speed {speed:.1f}')
         return self._send(cmd)
 
+    def move_at_speed(self, speed: float, timeout: int):
+        """Move at speed with timeout."""
+        # TODO: set timeout
+        # cmd = struct.pack('>cIiIB', bytes('K', 'ASCII'), int(speed*1000))
+        # return self._send(cmd)
+
     def _send(self, cmd: bytearray) -> bytearray:
         """Send the packet out on the serial port."""
         packet = self._make_packet(cmd)

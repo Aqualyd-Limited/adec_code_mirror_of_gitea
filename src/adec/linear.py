@@ -169,6 +169,9 @@ class Linear:
         # TODO - consider monitoring the position and applying feedback. This will
         # deal with the motor missing steps.
 
+    def move(self, speed, timeout=500):
+        """Move the actuator at given speed with timeout."""
+        # self.a.XXX()
 
 def stm_ascii_only(text):
     """Strip out non ASCII."""

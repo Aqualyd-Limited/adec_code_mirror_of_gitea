@@ -30,6 +30,21 @@ class Platform():
         # and get their IP addresses.
         self.act = {name: linear.Linear(name, '') for name in cfg.stf_label}
 
+    def move(self, speed, act_id, timeout=500):
+        """Move the specified actuator."""
+        # Negative speeds retract, positive extends
+        self.act[act_id].move(speed, timeout)
+
+    def enable_all(self):
+        # only necessary when using move
+        for a in self.act:
+            a.enable()
+
+    def disable_all(self):
+        # only necessary when using move
+        for a in self.act:
+            a.disable()
+
     def beam_map(self, pitch_extent=10.0, roll_extent=10.0, pattern='cross'):
         """Move the platform to map the beam.
 
