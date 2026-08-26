@@ -5,7 +5,6 @@ from time import sleep
 import cfg
 import lib8relind
 import rotary
-import utils
 
 
 def power_down():
@@ -37,7 +36,6 @@ class Winch:
             self._shutdown()
         else:
             logging.debug('Deploy requested, but already deployed')
-
 
     def stow(self):
 

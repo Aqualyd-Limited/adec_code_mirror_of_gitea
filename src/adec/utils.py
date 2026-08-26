@@ -238,8 +238,8 @@ class database:
         """
         depths = []
         for row in self.db.execute(
-            "SELECT pressure FROM ping_metadata WHERE "\
-            "(julianday(datetime('now')) - julianday(datetime))*86400 < ? "\
+            "SELECT pressure FROM ping_metadata WHERE "
+            "(julianday(datetime('now')) - julianday(datetime))*86400 < ? "
             "ORDER BY datetime DESC LIMIT 1", (max_age,)):
             depths.append(pressure_to_depth(row[0], atm_pressure))
 
@@ -247,6 +247,8 @@ class database:
                 return depths[0]
             else:
                 return None
+
+        return None
 
     def depth_stats(self, mean_over: float, atm_pressure: float):
         """
@@ -260,7 +262,7 @@ class database:
         """
         depths = []
         for row in self.db.execute(
-            "SELECT pressure FROM ping_metadata WHERE "\
+            "SELECT pressure FROM ping_metadata WHERE "
             "(julianday(datetime('now')) - julianday(datetime))*86400 <= ?", (mean_over,)):
             depths.append(pressure_to_depth(row[0], atm_pressure))
 
@@ -280,9 +282,9 @@ class database:
             How far back in time to look for conductivity values [s]
         """
 
-        sql = "SELECT conductivity FROM ct WHERE "\
-              "(julianday(datetime('now')) - julianday(datetime))*86400 <= ? "\
-              "ORDER BY datetime DESC"
+        sql = ("SELECT conductivity FROM ct WHERE "
+              "(julianday(datetime('now')) - julianday(datetime))*86400 <= ? "
+              "ORDER BY datetime DESC")
         c = self.db.execute(sql, (recent,)).fetchone()
         if c is None:
             return False
@@ -300,8 +302,7 @@ class database:
             p = r.pressure
             if (monotonic() - start_time) > 150:
                 p = (monotonic()-start_time)*100
-            if p > 30000:  # hPa = 300 m
-                p = 30000
+            p = min(p, 30000)  # hPa = 300 m
 
             logging.info('Adjusting pressure to be %.1f hPa', p)
 

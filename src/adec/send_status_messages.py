@@ -37,8 +37,8 @@ def run():
     ser = serial.Serial(port=cfg.modem_port, baudrate=9600)
 
     # Common where clause for all queries
-    where = "WHERE (julianday(datetime('now')) - julianday(datetime))*86400 <= ? "\
-            "ORDER BY datetime DESC LIMIT 1"
+    where = ("WHERE (julianday(datetime('now')) - julianday(datetime))*86400 <= ? "
+             "ORDER BY datetime DESC LIMIT 1")
     recent = cfg.recent_period  # [s]
 
     while True:
@@ -57,10 +57,7 @@ def run():
         r = db.execute(sql, (recent,)).fetchone()
         if r and len(r) >= 2:
             ct_temp = f'{r[0]:.1f}'
-            if r[1]:
-                ct_salinity = f'{r[1]:.1f}'
-            else:
-                ct_salinity = ''
+            ct_salinity = f'{r[1]:.1f}' if r[1] else ''
         else:
             ct_temp = ct_salinity = ''
 
@@ -83,15 +80,13 @@ def run():
             adcp_east = adcp_north = ''
 
         r = db.execute('SELECT activity FROM status ' + where, (recent,)).fetchone()
-        if r and len(r) >= 1:
-            adec_activity = r[0]  # convert to a number for each mode state
-        else:
-            adec_activity = ''
+        # convert to a number for each mode state
+        adec_activity = r[0] if r and len(r) >= 1 else ''
 
         # Format into a concise text string
-        msg = ','.join(['$PADEC', utils.get_time_now(), env_current, env_voltage, env_temp, env_humidity,
-                        ct_temp, ct_salinity, depth, adcp_east, adcp_north, adec_activity,
-                        serial_no, pitch, roll])
+        msg = ','.join(['$PADEC', utils.get_time_now(), env_current, env_voltage, env_temp,
+                        env_humidity, ct_temp, ct_salinity, depth, adcp_east, adcp_north,
+                        adec_activity, serial_no, pitch, roll])
         m = msg + '*' + utils.NMEAchecksum(msg[1:]) + '\r\n'
 
         # And send it

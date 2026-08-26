@@ -27,8 +27,7 @@ class INA260:
         raw_read = self.i2c.read_i2c_block_data(self.dev_address,
                                                 self._INA260_BUS_VOLTAGE_ADDR, 2)
         word_rdata = raw_read[0] * 256 + raw_read[1]
-        vbus = float(word_rdata) / 1000.0 * self._INA260_BUS_VOLTAGE_LSB
-        return vbus
+        return float(word_rdata) / 1000.0 * self._INA260_BUS_VOLTAGE_LSB
 
     def current(self) -> float:
         """Return current [A]."""

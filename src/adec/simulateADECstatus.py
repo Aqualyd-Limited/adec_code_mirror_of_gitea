@@ -27,9 +27,21 @@ with serial.Serial('COM6', 9600) as s:
     while True:
         depth = range(0, 1000, 10)
         for d in depth:
-            msg = ','.join(['$PADEC', dt.datetime.now(dt.UTC).isoformat(sep=' ', timespec='milliseconds').replace('+00:00', 'Z'),
-                            str(env_current), str(env_voltage), str(env_temp), str(env_humidity),
-                            str(ct_temp), str(ct_salinity), str(d), str(adcp_east), str(adcp_north), adec_activity])
+            msg = ','.join([
+                '$PADEC',
+                dt.datetime.now(dt.UTC).isoformat(sep=' ',
+                timespec='milliseconds').replace('+00:00', 'Z'),
+                str(env_current),
+                str(env_voltage),
+                str(env_temp),
+                str(env_humidity),
+                str(ct_temp),
+                str(ct_salinity),
+                str(d),
+                str(adcp_east),
+                str(adcp_north),
+                adec_activity]
+            )
             m = msg + '*' + NMEAchecksum(msg[1:]) + '\r\n'
             print(m)
             s.write(m.encode('ASCII'))

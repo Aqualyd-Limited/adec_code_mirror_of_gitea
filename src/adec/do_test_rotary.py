@@ -1,11 +1,10 @@
 
 
-import rotary
 from time import sleep
-import logging
-import cfg
 
+import cfg
 import lib8relind
+import rotary
 
 # rotary actuators are relays 8 (rot 1) and 7 (rot 2)
 lib8relind.set(cfg.r1_stack, cfg.r1_relay, 1)
@@ -24,9 +23,9 @@ print(f'Target angle is  {target_angle:.1f}')
 rot.goto_angle(target_angle)
 
 while abs(info.total_degrees - target_angle) > 2:
-	info = rot.system_info()
-	print(f'Actual angle is  {info.total_degrees:.1f}')
-	sleep(1)
+    info = rot.system_info()
+    print(f'Actual angle is  {info.total_degrees:.1f}')
+    sleep(1)
 
 info = rot.system_info()
 print(f'Actual angle is  {info.total_degrees:.1f}')
