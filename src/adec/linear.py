@@ -1,18 +1,19 @@
 """Control the linear actuators."""
 
+import logging
+import re
 import socket
+import string
 import struct
 import time
-import re
-import utils
+
 import cfg
-import string
 import lib16univin
 import SM16relind
-import logging
+import utils
 
-
-relay = SM16relind.SM16relind(cfg.linear_stack)
+relay = SM16re
+lind.SM16relind(cfg.linear_stack)
 
 def power_on(names: list):
     """
@@ -172,6 +173,7 @@ class Linear:
     def move(self, speed, timeout=500):
         """Move the actuator at given speed with timeout."""
         # self.a.XXX()
+
 
 def stm_ascii_only(text):
     """Strip out non ASCII."""

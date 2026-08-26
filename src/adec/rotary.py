@@ -1,11 +1,12 @@
 """Code to control a 2G Engineering rotary actuator."""
-import serial
-import struct
-from time import sleep
-from dataclasses import dataclass
 import logging
-import utils
+import struct
+from dataclasses import dataclass
+from time import sleep
+
 import cfg
+import serial
+import utils
 
 
 @dataclass
@@ -54,6 +55,7 @@ table = [0x00, 0x07, 0x0E, 0x09, 0x1C, 0x1B, 0x12, 0x15, 0x38, 0x3F,
          0xE8, 0xEF, 0xFA, 0xFD, 0xF4, 0xF3]
 
 db = utils.database(cfg.db_file)
+
 
 class Rotary:
     """Implementation of parts of the 2G Engineering actuator API."""

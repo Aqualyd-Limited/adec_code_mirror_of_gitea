@@ -1,11 +1,13 @@
-import cfg
 import logging
-import numpy as np
-import linear
-import utils
-from math import fabs
 from collections import namedtuple
+from math import fabs
 from time import sleep
+
+import cfg
+import linear
+import numpy as np
+import utils
+
 #from scipy.optimize import minimize
 
 plan_step = namedtuple('plan_step', ['motor_id', 'extension'])
@@ -13,8 +15,10 @@ platform_pos = namedtuple('platform_pos', ['pitch', 'roll', 'height'])
 
 db = utils.database(cfg.db_file)
 
+
 def power_off():
     linear.power_off([1, 2, 3])
+
 
 class Platform():
     """Control the echosounder platform."""
@@ -89,7 +93,6 @@ class Platform():
                 case '_':
                     logging.error('Unknown beam mapping pattern (%s)', pattern)
 
-
     def at_pos(self, position: str) -> bool:
         """Returns whether the platform is at the most recently named
         position, within a tolerance."""
@@ -111,7 +114,6 @@ class Platform():
         logging.info('Linear at {} position', position)
         return True
 
-
     # def goto_position(self, position: str):
     #     """Goto a named platform position."""
 
@@ -124,7 +126,6 @@ class Platform():
     #         self._goto(*cfg.platform_pos[position])
     #         self._shutdown()
 
-
     def goto_position(self, position: str):
         """Goto a named platform position."""
 
@@ -136,7 +137,6 @@ class Platform():
             self._startup()
             self._goto_lengths(cfg.platform_lengths[position])
             self._shutdown()
-
 
     def _goto_lengths(self, lengths: list):
         """Goto specified actuator lengths."""
@@ -262,7 +262,6 @@ class Platform():
     #         db.add_message_data(f'Finished moving actuator {step.motor_id} to {step.extension:.3f} m')
     #         a.disable()
 
-
     def at(self) -> list[float]:
         """Provide the current actuator extensions.
 
@@ -277,7 +276,6 @@ class Platform():
             logging.debug('Actuator %s is at %.4f m extension', i, act_pos)
 
         return pos
-
 
     def _startup(self):
         """Power on the motor controllers."""
@@ -296,7 +294,6 @@ class Platform():
             self.act[name].ip = ip
             logging.info('Connecting to motor controller %s', name)
             self.act[name].connect()
-
 
     def _shutdown(self):
         """Power off the motor controllers."""

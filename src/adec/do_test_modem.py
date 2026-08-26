@@ -1,9 +1,10 @@
 
-import utils
-import cfg
-import serial
 from time import sleep
+
+import cfg
 import lib8relind
+import serial
+import utils
 
 # Turn modem power on
 lib8relind.set(cfg.modem_stack, cfg.modem_relay, 1)
@@ -16,9 +17,9 @@ ser.write('test!'.encode('ASCII'))
 
 # Listen for data received by the modem
 while True:
-	b = ser.read(100)
-	print(b.decode('ASCII'))
-	sleep(1)
+    b = ser.read(100)
+    print(b.decode('ASCII'))
+    sleep(1)
 
 ser.close()
 
