@@ -364,7 +364,6 @@ def linear_control(q_cmd, q_status):
 
     # How often to send position information to the GUI
 
-
     # p = adec_platform.Platform()
 
     last_position_time = dt.now(UTC)

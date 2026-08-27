@@ -23,13 +23,12 @@ import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 
 # Reduce log info. This comes from kivy setting up a Python logger and then matplotlib's
-# logging is activated from that. Some log messages are produced before we get to here, so 
+# logging is activated from that. Some log messages are produced before we get to here, so
 # will still see some debug output when run.
 Logger.setLevel(LOG_LEVELS['info'])
 plt.set_loglevel('WARN')
 
-# TODO:
-# - add a GUI configuration page? 
+# TODO: add a GUI configuration page?
 # - make the depth plot auto range for the y-axis? Or make it zoomable by the user?
 # - add ability for any status variable can be plotted? Another page or replace depth plot?
 
@@ -50,7 +49,7 @@ msg_queue = queue.Queue()
 
 # The number and order of the tuple elements given here must match the number and order
 # in the received ADEC status message.
-MsgData = namedtuple('ADECstatus', ['datetime', 
+MsgData = namedtuple('ADECstatus', ['datetime',
                                     'env_current', 'env_voltage', 'env_temp', 'env_humidity',
                                     'ct_temp', 'ct_salinity', 'depth', 'adcp_east', 'adcp_north',
                                     'adec_activity', 'serial_no', 'pitch', 'roll'])
@@ -294,13 +293,13 @@ def simulate_ADEC_messages() -> str:
     env_temp = 26.4
     env_humidity = 56.3
     ct_temp = -0.5
-    ct_salinity= 35.2
+    ct_salinity = 35.2
     adcp_east = 0.543
     adcp_north = 0.03
     adec_activity = 'WAITING'
     serial_no = '12345'
-    pitch = 1.2 # degrees
-    roll = -0.3 # degrees
+    pitch = 1.2  # degrees
+    roll = -0.3  # degrees
 
     while True:
         depth = range(0, 1000, 10)
