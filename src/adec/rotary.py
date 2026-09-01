@@ -24,6 +24,13 @@ class MotorInfo:
     current: float
     flags: int
 
+@dataclass
+class SpeedInfo:
+    """Speed information returned from the motor."""
+
+    motor: int
+    shaft: int
+
 
 # Lookup table for the CRC. This is a polynominal of x^8 + x^2 + 1 with
 # an initial value of 0.
@@ -54,15 +61,14 @@ table = [0x00, 0x07, 0x0E, 0x09, 0x1C, 0x1B, 0x12, 0x15, 0x38, 0x3F,
          0xDE, 0xD9, 0xD0, 0xD7, 0xC2, 0xC5, 0xCC, 0xCB, 0xE6, 0xE1,
          0xE8, 0xEF, 0xFA, 0xFD, 0xF4, 0xF3]
 
-db = utils.database(cfg.db_file)
-
 
 class Rotary:
     """Implementation of parts of the 2G Engineering actuator API."""
 
-    def __init__(self, port: str):
+    def __init__(self, port: str, db: utils.database):
         self.port = port
         self.device = None
+        self.db = db
 
     def open(self):
         """Open the serial port."""
@@ -97,11 +103,20 @@ class Rotary:
 
         return info
 
+    def system_speed(self):
+        """Get motor and shaft speeds."""
+        ack = self._send('h'.encode('ASCII'))
+        speed = SpeedInfo(*struct.unpack('>ii', ack[3:-2]))
+        speed.motor = speed.motor / 1000 / 360  # [RPM]
+        speed.shaft = speed.shaft / 1000 / 360  # [RPM]
+
+        return speed
+
     def enable(self, on=True):
         """Enable the motor."""
         cmd = struct.pack('>cB', bytes('X', 'ASCII'), 1)
         logging.debug('Enabling rotary actuator')
-        db.add_message_data('Enabling rotary actuator')
+        self.db.add_message_data('Enabling rotary actuator')
         e = self._send(cmd)
         sleep(0.5)  # otherwise system_info() returns fake data
         return e
@@ -110,25 +125,30 @@ class Rotary:
         """Disable the motor."""
         cmd = struct.pack('>cB', bytes('X', 'ASCII'), 0)
         logging.debug('Disabling rotary actuator')
-        db.add_message_data('Disabling rotary actuator')
+        self.db.add_message_data('Disabling rotary actuator')
         return self._send(cmd)
 
     def goto_angle(self, angle: float):
         """Goto the specified angle (deg)."""
         cmd = struct.pack('>ci', bytes('S', 'ASCII'), int(angle*1000))
         logging.debug('Rotary actuator going to %.1f deg', angle)
-        db.add_message_data(f'Rotary actuator going to {angle:.1f} deg')
+        self.db.add_message_data(f'Rotary actuator going to {angle:.1f} deg')
         return self._send(cmd)
 
     def goto_angle_at_speed(self, angle: float, speed: float):
         """Goto the specified angle (deg) at the specified speed (rpm)."""
         cmd = struct.pack('>cIiIB', bytes('K', 'ASCII'), int(angle*1000), int(speed*1000), 1000, 0)
         logging.debug('Rotary actuator going to %.1f deg at speed %.1f rpm', angle, speed)
-        db.add_message_data(f'Rotary actuator going to {angle:.1f} deg at speed {speed:.1f}')
+        self.db.add_message_data(f'Rotary actuator going to {angle:.1f} deg at speed {speed:.1f}')
         return self._send(cmd)
 
     def move_at_speed(self, speed: float, timeout: int):
-        """Move at speed with timeout."""
+        """Move at speed with timeout.
+
+        speed in RPM
+
+        Must enable and disable separately.
+        """
 
         """
         Config packet is:
@@ -153,17 +173,17 @@ class Rotary:
         bytes 1-4: int32
             speed in millidegrees per minute. postive and negative for direction
         """
-        # enable and configure timeout
-        # cmd = struct.pack('>BBIi', 0x92, 0b00001101, timeout, 0)
 
-        # disable timeout
-        # cmd = struct.pack('>BBIi', 0x92, 0b00001100, timeout, 0)
+        cmd = struct.pack('>ci', bytes('W', 'ASCII'), int(speed*360000))
+        return self._send(cmd)
 
-        # self._send(cmd)
+    def _enable_timeout(self, timeout):
+        cmd = struct.pack('>BBIi', 0x92, 0b00001101, timeout, 0)
+        return self._send(cmd)
 
-        # Then rotate at speed
-        # cmd = struct.pack('>ci', bytes('W', 'ASCII'), int(speed*1000))
-        # return self._send(cmd)
+    def _disable_timeout(self):
+        cmd = struct.pack('>BBIi', 0x92, 0b00001100, 0, 0)
+        return self._send(cmd)
 
     def _send(self, cmd: bytearray) -> bytearray:
         """Send the packet out on the serial port."""

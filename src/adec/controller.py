@@ -85,7 +85,7 @@ def main():
     logging.info(f'Target calibration depths are: {targets} m')
 
     # Things that will be controlled
-    w = winch.Winch()
+    w = winch.Winch(db)
     p = adec_platform.Platform()
 
     # Pause until we're in the water

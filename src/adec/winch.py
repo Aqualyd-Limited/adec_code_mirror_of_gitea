@@ -3,6 +3,7 @@ from enum import Enum
 from time import sleep
 
 import cfg
+import utils
 import lib8relind
 import rotary
 
@@ -20,8 +21,8 @@ class Winch:
         DEPLOYED = 2
         UNKNOWN = 3
 
-    def __init__(self):
-        self.rot = rotary.Rotary(cfg.rotary_port1)
+    def __init__(self, db: utils.database):
+        self.rot = rotary.Rotary(cfg.rotary_port1, db)
         self.rot_tolerance = 5.0  # [deg]
         self.powered = False
         self.state = Winch.w_state.UNKNOWN
@@ -79,9 +80,11 @@ class Winch:
         return angle
 
     def move(self, speed, timeout=500):
-        """Rotate the winch at given speed with timeout."""
-        self.rot.enable()  # TODO: needs a disable() somehow
-        self.rot.move(speed, timeout)
+        """Rotate the winch at given speed with timeout.
+
+        Speed in RPM.
+        """
+        self.rot.move_at_speed(speed, timeout)
 
     def _goto(self, target):
 

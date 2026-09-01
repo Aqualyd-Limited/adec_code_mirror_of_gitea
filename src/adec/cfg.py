@@ -135,8 +135,8 @@ platform_lengths = {'retract':   [0.1, 0.1, 0.1],
 #######################################
 # CT sensor
 
-# ct_port = '/dev/ttySC3'
-ct_port = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LF6Q7-if00-port0'
+ct_port = '/dev/ttySC3'
+# ct_port = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LF6Q7-if00-port0'
 ct_baudrate = 9600
 
 ct_stack = relays['ct_sensor'].stack

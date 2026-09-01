@@ -8,10 +8,10 @@ from functools import partial
 from time import sleep
 from tkinter import ttk
 
-# import adec_platform
-# import cfg
-# import utils
-# import winch
+import adec_platform
+import cfg
+import utils
+import winch
 
 # logger = utils.setupLogging(cfg.logDirectory, 'adec_move')
 
@@ -26,14 +26,16 @@ sys.excepthook = handle_uncaught_exception
 
 # TODO: move to cfg module
 default_linear_speed = 20  # [mm/s]
-default_rotary_speed = 10  # [RPM]
+default_rotary_speed = 4  # [RPM]
 
 repeat_delay = 10  # [ms]
-repeat_interval = 500  # [ms]
+repeat_interval = 750  # [ms]
 
-status_interval = 500  # [ms] how often to check the status queue for new messages
+status_interval = 50  # [ms] how often to check the status queue for new messages
 
 position_interval = 5  # [s] how often to send position status messages to the GUI
+
+rotary_timeout = 1000  # [ms]
 
 
 def window_closed(root, job, q_rotary, q_linear):
@@ -41,9 +43,9 @@ def window_closed(root, job, q_rotary, q_linear):
     if job:
         root.after_cancel(job)
 
-    q_rotary.put({'action': 'stop'})
-    q_linear.put({'action': 'stop'})
-    sleep(1)  # time for the threads to get the message and turn things off
+    q_rotary.put({'action': 'turn off'})
+    q_linear.put({'action': 'turn off'})
+    sleep(2)  # time for the threads to get the message and turn things off
 
     root.quit()
 
@@ -68,13 +70,19 @@ class RepeatingButton(ttk.Button):
         parent,
         text,
         command,
+        command_on_release=None,
         key=None,
         repeat_delay=10,
         repeat_interval=500,
         **kwargs
         ):
-        super().__init__(master=parent, text=text, command=command, **kwargs)
+        super().__init__(
+            master=parent,
+            text=text,
+            command=command,
+            **kwargs)
         self.command = command
+        self.command_on_release = command_on_release
         self.repeat_delay = repeat_delay
         self.repeat_interval = repeat_interval
         self._timer_id = None
@@ -96,11 +104,19 @@ class RepeatingButton(ttk.Button):
             self._timer_id = self.after(self.repeat_delay, self._repeat_loop)
 
     def _repeat_loop(self):
-        self.command()
-        self._timer_id = self.after(self.repeat_interval, self._repeat_loop)
+        if self.is_pressed:
+            self.command()
+            self._timer_id = self.after(self.repeat_interval, self._repeat_loop)
 
     def _on_release(self, event=None):
+        if not self.is_pressed:
+            return
+
         self.is_pressed = False
+
+        if 'disabled' not in self.state() and self.command_on_release is not None:
+            self.command_on_release()
+
         if self._timer_id and 'disabled' not in self.state():
             self.after_cancel(self._timer_id)
             self._timer_id = None
@@ -164,6 +180,7 @@ class GUI:
                 text='Haul in',
                 state='disabled',
                 command=lambda n=act: self.move_rotary('haul in', n),
+                command_on_release=lambda n=act: self.move_rotary('stop', n),
                 key=keys[0],
                 repeat_delay=repeat_delay,
                 repeat_interval=repeat_interval)
@@ -174,6 +191,7 @@ class GUI:
                 text='Pay out',
                 state='disabled',
                 command=lambda n=act: self.move_rotary('pay out', n),
+                command_on_release=lambda n=act: self.move_rotary('stop', n),
                 key=keys[1],
                 repeat_delay=repeat_delay,
                 repeat_interval=repeat_interval)
@@ -283,7 +301,7 @@ class GUI:
 
         while not self.status_queue.empty():
             msg = self.status_queue.get(block=False)
-            print(f'Received msg on status queue: {msg}')
+            # print(f'Received msg on status queue: {msg}')
 
             if msg['actuator'] == 'linear':
                 for i in range(3):
@@ -318,6 +336,13 @@ class GUI:
             'dir': direction
             })
 
+    def stop_rotary(self, act_no):
+        """Stop the rotary actuators as per the GUI."""
+        self.rotary_queue.put({
+            'action': 'stop',
+            })
+
+
     def close(self):
         window_closed(self.root, None, self.rotary_queue, self.linear_queue)
 
@@ -327,9 +352,9 @@ class GUI:
 
         # sends command to the linear thread
         if state:
-            self.linear_queue.put({'action': 'start'})
+            self.linear_queue.put({'action': 'turn on'})
         else:
-            self.linear_queue.put({'action': 'stop'})
+            self.linear_queue.put({'action': 'turn off'})
 
         # and sort the buttons too
         for b in self.linear_buttons:
@@ -344,9 +369,9 @@ class GUI:
 
         # sends command to the rotary thread
         if state:
-            self.rotary_queue.put({'action': 'start'})
+            self.rotary_queue.put({'action': 'turn on'})
         else:
-            self.rotary_queue.put({'action': 'stop'})
+            self.rotary_queue.put({'action': 'turn off'})
 
         # and sort the buttons too
         for b in self.rot_buttons:
@@ -371,12 +396,14 @@ def linear_control(q_cmd, q_status):
     while True:
         while not q_cmd.empty():
             msg = q_cmd.get()
-            if msg['action'] == 'start':
+            if msg['action'] == 'turn on':
                 print('Turning on the linear actuators')
                 # p._startup()
                 # p.enable_all()
                 # p.enable_timeout() ??
             if msg['action'] == 'stop':
+                pass
+            if msg['action'] == 'turn off':
                 print('Turning off the linear actuators')
                 # p.disable_timeout() ??
                 # p.disable_all()
@@ -399,33 +426,55 @@ def rotary_control(q_cmd, q_status):
     Expects to run in it's own thread and communicates with the actuators.
     """
 
-    # w = winch.Winch()  # this only controls winch 1
+    db = utils.database(cfg.db_file)
 
+    w = winch.Winch(db)  # this only controls winch 1
+
+    enabled = False
+    state = 'off'
     last_position_time = dt.now(UTC)
 
     while True:
         while not q_cmd.empty():
             msg = q_cmd.get()
-            if msg['action'] == 'start':
+            print(msg)
+            if msg['action'] == 'turn on':
                 print('Turning on the rotary actuator(s)')
-                # w._startup()
-                # w.rot.enable()
-                # w.rot.enable_timeout() ???
-            if msg['action'] == 'stop':
-                print('Turning off the rotary actuator(s)')
-                # w.rot.disable_timeout() ??
-                # w.rot.disable()
-                # w._shutdown()
-            if msg['action'] == 'move':
-                # w.move(msg['speed'])  # TODO: add direction
-                print(f'{msg["dir"]} {msg["actuator"]} at {msg["speed"]} RPM')
+                state = 'on'
+                w._startup()
+                w.rot.enable()
+                enabled = True
 
-        sleep(0.2)
+            if msg['action'] == 'stop':
+                if state == 'off':
+                    print('stopping')
+                    w.rot.move(0)
+                    #w.rot._disable_timeout()
+
+            if msg['action'] == 'turn off':
+                if state != 'stopped':
+                    print('Turning off the rotary actuator(s)')
+                    w.rot.disable()
+                    w._shutdown()
+                state = 'off'
+                enabled = False
+
+            if msg['action'] == 'move':
+                if state == 'on':
+                    s = msg['speed']
+                    if msg["dir"] == 'haul in':
+                        s = s * -1
+                    w.move(s)
+                    w.rot._enable_timeout(rotary_timeout)
+
+        sleep(0.05)
 
         # periodically get the actuator positions and send back to GUI
         if (dt.now(UTC) - last_position_time).total_seconds() >= position_interval:
-            q_status.put({'actuator': 'rotary', 'angle': 12345.5})
-            last_position_time = dt.now(UTC)
+            if enabled:
+                angle = w.rot.system_info().total_degrees
+                q_status.put({'actuator': 'rotary', 'angle': angle})
+                last_position_time = dt.now(UTC)
 
 
 ######################################################################################

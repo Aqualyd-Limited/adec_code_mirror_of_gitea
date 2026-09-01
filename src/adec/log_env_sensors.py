@@ -11,7 +11,7 @@ from ina260 import INA260  # ADEC power supply current and voltage sensor (ala, 
 # At some point the ADEC internal environment sensors will be
 # upgraded and the sense hat sensors removed. This code is in preparation
 # for that.
-use_sense = True
+use_sense = False
 if use_sense:
     from sense_hat import SenseHat
 else:
