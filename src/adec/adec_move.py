@@ -26,7 +26,7 @@ sys.excepthook = handle_uncaught_exception
 
 
 # TODO: move to cfg module
-default_linear_speed = 20  # [mm/s]
+default_linear_speed = 1.5  # [mm/s]
 default_rotary_speed = 4  # [RPM]
 
 repeat_delay = 10  # [ms]
@@ -34,9 +34,11 @@ repeat_interval = 750  # [ms]
 
 status_interval = 50  # [ms] how often to check the status queue for new messages
 
-position_interval = 5  # [s] how often to send position status messages to the GUI
+rotary_position_interval = 2  # [s] how often to send position status messages to the GUI
+linear_position_interval = 1  # [s] how often to send position status messages to the GUI
 
 rotary_timeout = 1000  # [ms]
+linear_timeout = 1000  # [ms]
 
 
 def window_closed(root, job, q_rotary, q_linear):
@@ -230,13 +232,19 @@ class GUI:
 
         ###########################################
         # linear actuators
+        enable_frame = ttk.Frame(linear_frame)
+        enable_frame.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+
         self.linear_state = tk.BooleanVar(value=False)
         ttk.Checkbutton(
-            linear_frame,
+            enable_frame,
             text='Enable linear actuators',
             variable=self.linear_state,
             command=self.toggle_linear
-        ).pack(side=tk.TOP, pady=10, anchor=tk.W)
+        ).pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
+
+        self.linear_ready = ttk.Label(enable_frame, text='')
+        self.linear_ready.pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
 
         self.linear_together = tk.BooleanVar(value=False)
         ttk.Checkbutton(
@@ -250,11 +258,11 @@ class GUI:
         # bind keys to each button
         keys = (('q', 'w'), ('a', 's'), ('z', 'x'))
 
-        for k, act in zip(keys, range(3)):
+        for k, act in zip(keys, [1, 2, 3]):
             container = ttk.Frame(linear_frame)
             container.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
 
-            label = ttk.Label(container, text=f'Linear {act+1}')
+            label = ttk.Label(container, text=f'Linear {act}')
             label.pack(side=tk.LEFT, fill=tk.X, expand=tk.NO, padx=10, pady=10)
 
             up = RepeatingButton(
@@ -262,6 +270,7 @@ class GUI:
                 text='Raise',
                 state='disabled',
                 command=lambda n=act: self.move_linear('raise', n),
+                command_on_release=lambda n=act: self.stop_linear(n),
                 key=k[0],
                 repeat_delay=repeat_delay,
                 repeat_interval=repeat_interval)
@@ -272,6 +281,7 @@ class GUI:
                 text='Lower',
                 state='disabled',
                 command=lambda n=act: self.move_linear('lower', n),
+                command_on_release=lambda n=act: self.stop_linear(n),
                 key=k[1],
                 repeat_delay=repeat_delay,
                 repeat_interval=repeat_interval)
@@ -313,11 +323,18 @@ class GUI:
             msg = self.status_queue.get(block=False)
             # print(f'Received msg on status queue: {msg}')
 
-            if msg['actuator'] == 'linear':
+            if msg.get('actuator_data') == 'linear':
                 for i in range(3):
-                    self.linear_values[i].set(f'{msg[i]:.1f} mm')
-            elif msg['actuator'] == 'rotary':
+                    self.linear_values[i].set(f'{msg[i]*1000:.0f} mm')
+            elif msg.get('actuator_data') == 'rotary':
                 self.rot_values[0].set(f'{msg["angle"]:.1f} °')
+            elif msg.get('actuator_status') == 'linear':
+                if msg['status'] == 'off':
+                    self.linear_ready.config(text = '')
+                elif msg['status'] == 'starting':
+                    self.linear_ready.config(text = '(not ready)')
+                elif msg['status'] == 'started':
+                    self.linear_ready.config(text = '(ready)')
 
         self.job = self.root.after(status_interval, self.update_status)
 
@@ -333,9 +350,20 @@ class GUI:
 
         if self.linear_together.get():
             for act in range(3):
-                _move(self.linear_speed.get(), direction, act)
+                _move(self.linear_speed.get(), direction, act+1)
         else:
             _move(self.linear_speed.get(), direction, act_no)
+
+    def stop_linear(self, act_no):
+        """Stop the linear actuator."""
+        def _stop(act):
+            self.linear_queue.put({'action': 'stop', 'actuator': act})
+
+        if self.linear_together.get():
+            for act in range(3):
+                _stop(act+1)
+        else:
+            _stop(act_no)
 
     def move_rotary(self, direction, act_no):
         """Move the rotary actuators as per the GUI."""
@@ -399,34 +427,68 @@ def linear_control(q_cmd, q_status):
 
     # How often to send position information to the GUI
 
-    # p = adec_platform.Platform()
+    testing = False
+    debug = True
+    enabled = False
+    jog_setup = False
+    state = 'off'
+
+    p = adec_platform.Platform()
 
     last_position_time = dt.now(UTC)
 
     while True:
         while not q_cmd.empty():
             msg = q_cmd.get()
-            if msg['action'] == 'turn on':
-                print('Turning on the linear actuators')
-                # p._startup()
-                # p.enable_all()
-                # p.enable_timeout() ??
-            if msg['action'] == 'stop':
-                pass
-            if msg['action'] == 'turn off':
-                print('Turning off the linear actuators')
-                # p.disable_timeout() ??
-                # p.disable_all()
-                # p._shutdown()
-            if msg['action'] == 'move':
-                # p.move(msg['speed'], msg['actuator'])  # TODO: add direction
-                print(f'{msg["dir"]} {msg["actuator"]} at {msg["speed"]} mm/s')
+            if debug: print(msg)
+            if testing: continue
 
-        sleep(0.2)
+            if msg['action'] == 'turn on':
+                if debug: print('Turning on linear actuators')
+                q_status.put({'actuator_status': 'linear', 'status': 'starting'})
+                p._startup()
+                state = 'on'
+                p.enable_all()
+                q_status.put({'actuator_status': 'linear', 'status': 'started'})
+                enabled = True
+
+            if msg['action'] == 'stop':
+                if state == 'on':
+                    act_id = str(msg['actuator'])
+                    if debug: print(f'Stopping linear actuator {act_id}')
+                    p.stop(str(act_id))
+                    jog_setup = False
+
+            if msg['action'] == 'turn off':
+                if state != 'off':
+                    if debug: print('Turning off linear actuators')
+                    p.disable_all()
+                    p._shutdown()
+                    q_status.put({'actuator_status': 'linear', 'status': 'off'})
+                enabled = False
+                state = 'off'
+
+            if msg['action'] == 'move':
+                act_id = str(msg['actuator'])
+                if not jog_setup:
+                    p.jog_setup(act_id, linear_timeout)
+                    jog_setup = True
+
+                # status = p.get_status(act_id)
+                # print(status)
+
+                if state == 'on':
+                    s = msg['speed']
+                    if msg["dir"] == 'raise':
+                        s = s * -1
+                    p.jog(s, act_id, linear_timeout)
+
+        sleep(0.05)
 
         # periodically get the actuator positions and send back to GUI
-        if (dt.now(UTC) - last_position_time).total_seconds() >= position_interval:
-            q_status.put({'actuator': 'linear', 0: 200.0, 1: 201.9, 2: 202.4})
+        if (dt.now(UTC) - last_position_time).total_seconds() >= linear_position_interval:
+            pos = p.at()
+            q_status.put({'actuator_data': 'linear', 0: pos[0], 1: pos[1], 2: pos[2]})
             last_position_time = dt.now(UTC)
 
 
@@ -486,10 +548,10 @@ def rotary_control(q_cmd, q_status):
         sleep(0.05)
 
         # periodically get the actuator positions and send back to GUI
-        if (dt.now(UTC) - last_position_time).total_seconds() >= position_interval:
+        if (dt.now(UTC) - last_position_time).total_seconds() >= rotary_position_interval:
             if enabled:
                 angle = w.rot.system_info().total_degrees
-                q_status.put({'actuator': 'rotary', 'angle': angle})
+                q_status.put({'actuator_data': 'rotary', 'angle': angle})
                 last_position_time = dt.now(UTC)
 
 

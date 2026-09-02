@@ -34,19 +34,31 @@ class Platform:
         # and get their IP addresses.
         self.act = {name: linear.Linear(name, '') for name in cfg.stf_label}
 
-    def move(self, speed, act_id, timeout=500):
-        """Move the specified actuator."""
+    def jog(self, speed: float, act_id: str, timeout=500):
+        """Jog the specified actuator.
+        speed is mm/s
+        """
         # Negative speeds retract, positive extends
-        self.act[act_id].move(speed, timeout)
+        self.act[act_id].jog(speed)
+
+    def jog_setup(self, act_id, timeout):
+        self.act[act_id].jog_setup(timeout)
+
+    def stop(self, act_id: str):
+        self.act[act_id].halt()
+        self.act[act_id].set_watchdog_timeout(0)  # turns off watchdog
+
+    def get_status(self, act_id: str):
+        return self.act[act_id].get_request_status()
 
     def enable_all(self):
         # only necessary when using move
-        for a in self.act:
+        for a in self.act.values():
             a.enable()
 
     def disable_all(self):
         # only necessary when using move
-        for a in self.act:
+        for a in self.act.values():
             a.disable()
 
     def beam_map(self, pitch_extent=10.0, roll_extent=10.0, pattern='cross'):
@@ -299,6 +311,7 @@ class Platform:
         for name, ip in stf.items():
             self.act[name].ip = ip
             logging.info('Connecting to motor controller %s', name)
+            print(f'Connecting to motor controller {name}')
             self.act[name].connect()
 
     def _shutdown(self):

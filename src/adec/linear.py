@@ -93,7 +93,7 @@ class Linear:
     def halt(self):
         """Stop immediately and clear command queue."""
         if self.a:
-            self.a.stop_and_kill()
+            self.a.stop_and_kill('D')
 
     def enabled(self):
         """Is the controller enabled?"""
@@ -169,15 +169,47 @@ class Linear:
         # TODO: - consider monitoring the position and applying feedback. This will
         # deal with the motor missing steps.
 
-    def move(self, speed: int, timeout: int = 500):
-        """Move the actuator at given speed with timeout [ms]."""
-        self.a.set_watchdog_timeout(timeout)  # non-zero enables the timeout
-        self.a.set_jog_speed(speed)  # what are the units? rps? Convert from mm/s?
-        self.a.commence_jogging()
 
-        # self.a.stop_jogging()
+    def jog_setup(self, timeout):
+        """Also sets up the watchdog timer."""
+        try:
+            self.a.set_jog_acceleration_rate(10.0)
+            self.a.set_jog_decceleration_rate(10.0)
+
+            self.a.set_watchdog_action('14')  # 14 = stop and remain enabled
+            # timeout is only read at powerup
+            r=self.set_watchdog_timeout(timeout)  # non-zero enables the timeout
+            return(r)
+        except RuntimeError as e:
+            print('Error setting jog (de/a)cceleration')
+
+    def set_watchdog_timeout(self, timeout):
+        self.a.set_watchdog_timeout(timeout)
+
+    def jog(self, speed: int):
+        """Move the actuator at given speed with timeout [ms].
+
+        speed is mm/s
+        """
+
+        # set the direction of jogging
+
+        try:
+            if speed < 0:
+                self.a.move_distance(-20000)  # only the sign matters here
+            else:
+                self.a.move_distance(20000)  # only the sign matters here
+
+            s = speed /1000 / self.distance_per_rev  # [rev/s]
+
+            self.a.set_jog_speed(abs(s))  # units are revolutions per second
+            self.a.commence_jogging()
+        except RuntimeError as e:
+            print('jog commands errored, continuing')
         # self.a.set_watchdog_timeout(0)  # A 0 value disables the timeout
 
+    def get_status(self):
+        return self.a.get_request_status()
 
 def stm_ascii_only(text):
     """Strip out non ASCII."""
@@ -228,7 +260,7 @@ class STFMotor:
     def ip_addr(self):
         return self.ip
 
-    def setup_motor(self, accl_decl_rate=0.4, gearing=200, jog_speed=0.4, velocity=0.4):
+    def setup_motor(self, accl_decl_rate=0.5, gearing=200, jog_speed=0.4, velocity=0.4):
         """Set initial motor settings, gearing, modes and velocities."""
         logging.info("Setting up motor...")
         self.stop_jogging()
@@ -245,6 +277,9 @@ class STFMotor:
     def set_watchdog_timeout(self, timeout: int = 0):
         # Is only read at power up
         return self.scl_send_command(f'ZS{timeout}')
+
+    def set_watchdog_action(self, mode: str):
+        return self.scl_send_command(f'ZA{mode}')
 
     def get_model_revision(self):
         s = self.scl_send_command("MV", 'none')
