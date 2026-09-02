@@ -1,3 +1,4 @@
+#!/home/adec/venvs/adec/bin/python
 import queue
 import sys
 import threading
@@ -92,16 +93,21 @@ class RepeatingButton(ttk.Button):
         self.bind('<ButtonPress-1>', self._on_press)
         self.bind('<ButtonRelease-1>', self._on_release)
         self.bind('<Leave>', self._on_release)  # Stop if mouse leaves button area
-        if key:
-            self.winfo_toplevel().bind(f'<KeyPress-{key}>', self._on_press)
-            self.winfo_toplevel().bind(f'<KeyRelease-{key}>', self._on_release)
+        # if key:
+        #     self.winfo_toplevel().bind(f'<KeyPress-{key}>', self._on_press)
+        #     self.winfo_toplevel().bind(f'<KeyRelease-{key}>', self._on_release)
 
     def _on_press(self, event=None):
         if self.is_pressed:
-            return
+            return 'break'
         self.is_pressed = True
         if 'disabled' not in self.state():
+            # print('on_press')
+            # print(event.serial)
+
             self._timer_id = self.after(self.repeat_delay, self._repeat_loop)
+
+        return 'break'
 
     def _repeat_loop(self):
         if self.is_pressed:
@@ -110,17 +116,21 @@ class RepeatingButton(ttk.Button):
 
     def _on_release(self, event=None):
         if not self.is_pressed:
-            return
+            return 'break'
 
         self.is_pressed = False
-
-        if 'disabled' not in self.state() and self.command_on_release is not None:
-            self.command_on_release()
 
         if self._timer_id and 'disabled' not in self.state():
             self.after_cancel(self._timer_id)
             self._timer_id = None
 
+        if 'disabled' not in self.state() and self.command_on_release is not None:
+            # print('on_release')
+            # print(event.serial)
+
+            self.command_on_release()
+
+        return 'break'
 
 class GUI:
     def __init__(self, root, rotary_queue, linear_queue, status_queue):
@@ -180,7 +190,7 @@ class GUI:
                 text='Haul in',
                 state='disabled',
                 command=lambda n=act: self.move_rotary('haul in', n),
-                command_on_release=lambda n=act: self.move_rotary('stop', n),
+                command_on_release=lambda n=act: self.stop_rotary(n),
                 key=keys[0],
                 repeat_delay=repeat_delay,
                 repeat_interval=repeat_interval)
@@ -191,7 +201,7 @@ class GUI:
                 text='Pay out',
                 state='disabled',
                 command=lambda n=act: self.move_rotary('pay out', n),
-                command_on_release=lambda n=act: self.move_rotary('stop', n),
+                command_on_release=lambda n=act: self.stop_rotary(n),
                 key=keys[1],
                 repeat_delay=repeat_delay,
                 repeat_interval=repeat_interval)
@@ -340,8 +350,8 @@ class GUI:
         """Stop the rotary actuators as per the GUI."""
         self.rotary_queue.put({
             'action': 'stop',
+            'actuator': act_no
             })
-
 
     def close(self):
         window_closed(self.root, None, self.rotary_queue, self.linear_queue)
@@ -430,6 +440,8 @@ def rotary_control(q_cmd, q_status):
 
     w = winch.Winch(db)  # this only controls winch 1
 
+    testing = False
+    debug = False
     enabled = False
     state = 'off'
     last_position_time = dt.now(UTC)
@@ -437,23 +449,27 @@ def rotary_control(q_cmd, q_status):
     while True:
         while not q_cmd.empty():
             msg = q_cmd.get()
-            print(msg)
+            if debug: print(msg)
+            if testing:
+                continue
+
             if msg['action'] == 'turn on':
-                print('Turning on the rotary actuator(s)')
+                if debug: print('Turning on rotary')
                 state = 'on'
                 w._startup()
                 w.rot.enable()
+                w.rot.set_motion_profile(max_accel=10)
                 enabled = True
 
             if msg['action'] == 'stop':
-                if state == 'off':
-                    print('stopping')
-                    w.rot.move(0)
+                if state == 'on':
+                    if debug: print('Stopping rotary')
+                    w.move(0)
                     #w.rot._disable_timeout()
 
             if msg['action'] == 'turn off':
-                if state != 'stopped':
-                    print('Turning off the rotary actuator(s)')
+                if state != 'off':
+                    if debug: print('Turning off rotary')
                     w.rot.disable()
                     w._shutdown()
                 state = 'off'

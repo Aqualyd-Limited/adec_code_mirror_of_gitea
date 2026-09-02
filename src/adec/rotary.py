@@ -142,6 +142,23 @@ class Rotary:
         self.db.add_message_data(f'Rotary actuator going to {angle:.1f} deg at speed {speed:.1f}')
         return self._send(cmd)
 
+    def set_motion_profile(self, max_accel: int):
+        """Set the motion profile.
+
+        max_accel in degrees per second per second
+        """
+
+        # Get existing motion profile data from winch
+        cmd = struct.pack('>B', 0x9B)
+        profile = self._send(cmd)
+        p = list(struct.unpack('>cBBIIIIIIIfIII', profile[2:-2]))
+
+        # Update max_accel and packet type to set and write to winch
+        p[0] = b'\x9a'
+        p[5] = max_accel*1000
+        cmd = struct.pack('>cBBIIIIIIIfIII', *p)
+        self._send(cmd)
+
     def move_at_speed(self, speed: float, timeout: int):
         """Move at speed with timeout.
 
