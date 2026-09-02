@@ -170,13 +170,19 @@ class GUI:
 
         ###########################################
         # Rotary actuators
+        enable_frame = ttk.Frame(rot_frame)
+        enable_frame.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+
         self.rotary_state = tk.BooleanVar(value=False)
         ttk.Checkbutton(
-            rot_frame,
+            enable_frame,
             text='Enable rotary actuator(s)',
             variable=self.rotary_state,
             command=self.toggle_rotary
-        ).pack(side=tk.TOP, pady=10, anchor=tk.W)
+        ).pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
+
+        self.rotary_ready = ttk.Label(enable_frame, text='')
+        self.rotary_ready.pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
 
         self.rot_buttons = []
         self.rot_values = []
@@ -335,6 +341,13 @@ class GUI:
                     self.linear_ready.config(text = '(not ready)')
                 elif msg['status'] == 'started':
                     self.linear_ready.config(text = '(ready)')
+            elif msg.get('actuator_status') == 'rotary':
+                if msg['status'] == 'off':
+                    self.rotary_ready.config(text = '')
+                elif msg['status'] == 'starting':
+                    self.rotary_ready.config(text = '(not ready)')
+                elif msg['status'] == 'started':
+                    self.rotary_ready.config(text = '(ready)')
 
         self.job = self.root.after(status_interval, self.update_status)
 
@@ -518,9 +531,11 @@ def rotary_control(q_cmd, q_status):
             if msg['action'] == 'turn on':
                 if debug: print('Turning on rotary')
                 state = 'on'
+                q_status.put({'actuator_status': 'rotary', 'status': 'starting'})
                 w._startup()
                 w.rot.enable()
                 w.rot.set_motion_profile(max_accel=10)
+                q_status.put({'actuator_status': 'rotary', 'status': 'started'})
                 enabled = True
 
             if msg['action'] == 'stop':
@@ -534,6 +549,7 @@ def rotary_control(q_cmd, q_status):
                     if debug: print('Turning off rotary')
                     w.rot.disable()
                     w._shutdown()
+                    q_status.put({'actuator_status': 'rotary', 'status': 'off'})
                 state = 'off'
                 enabled = False
 
