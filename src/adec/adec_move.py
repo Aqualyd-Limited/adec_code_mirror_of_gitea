@@ -189,11 +189,11 @@ class GUI:
 
         self.rot_buttons = []
         self.rot_values = []
-        for keys, act in zip((('o', 'p'), (None, None)), range(2)):
+        for keys, act in zip((('o', 'p'), (None, None)), [1, 2]):
             container = ttk.Frame(rot_frame)
             container.pack(fill=tk.X, expand=tk.YES)
 
-            label = ttk.Label(container, text=f'Rotary {act+1}')
+            label = ttk.Label(container, text=f'Rotary {act}')
             label.pack(side=tk.LEFT, fill=tk.X, expand=tk.NO, padx=10, pady=10)
 
             up = RepeatingButton(
@@ -564,7 +564,10 @@ def rotary_control(q_cmd, q_status):
             if msg['action'] == 'stop':
                 if state == 'on':
                     if debug: print('Stopping rotary')
-                    w1.move(0)
+                    if msg['actuator'] == 1:
+                        w1.move(0)
+                    if msg['actuator'] == 2:
+                        w2.move(0)
 
             if msg['action'] == 'turn off':
                 if state != 'off':
@@ -580,10 +583,14 @@ def rotary_control(q_cmd, q_status):
             if msg['action'] == 'move':
                 if state == 'on':
                     s = msg['speed']
-                    if msg["dir"] == 'haul in':
+                    if msg["dir"] == 'pay out':
                         s = s * -1
-                    w1.move(s)
-                    w1.rot._enable_timeout(rotary_timeout)
+                    if msg['actuator'] == 1:
+                        w1.move(s)
+                        w1.rot._enable_timeout(rotary_timeout)
+                    if msg['actuator'] == 2:
+                        w2.move(s)
+                        w2.rot._enable_timeout(rotary_timeout)
 
         sleep(0.05)
 
