@@ -1,5 +1,6 @@
 #!/home/adec/venvs/adec/bin/python
 import queue
+import subprocess
 import sys
 import threading
 import tkinter as tk
@@ -156,8 +157,10 @@ class GUI:
         style.configure('TCheckbutton', font=(std_font, std_size))
 
         ctl_frame = ttk.Frame(self.root)
+        action_frame = ttk.Frame(self.root)
         btn_frame = ttk.Frame(self.root)
         ctl_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        action_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         btn_frame.pack(side=tk.TOP, fill=tk.X, expand=False)
 
         rot_frame = ttk.Frame(ctl_frame)
@@ -316,11 +319,21 @@ class GUI:
 
         ttk.Separator(ctl_frame, orient='horizontal').pack(side=tk.TOP, fill=tk.X)
 
-        # Buttons
+        # Action buttons
+        deploy_go_btn = ttk.Button(action_frame, text='Go', command=self.deploy_go)
+        deploy_stop_btn = ttk.Button(action_frame, text='Stop', command=self.deploy_stop)
+
+        # App buttons
         close_btn = ttk.Button(btn_frame, text='Close', command=self.close)
         close_btn.pack(side=tk.RIGHT, padx=5, pady=5)
 
         self.update_status()
+
+    def deploy_go(self):
+        subprocess.call(['sudo', 'systemctl', 'restart', 'adec_controller'])
+
+    def deploy_stop(self):
+        subprocess.call(['sudo', 'systemctl', 'stop', 'adec_controller'])
 
     def update_status(self):
         """Updates the actuator position display."""
@@ -333,7 +346,10 @@ class GUI:
                 for i in range(3):
                     self.linear_values[i].set(f'{msg[i]*1000:.0f} mm')
             elif msg.get('actuator_data') == 'rotary':
-                self.rot_values[0].set(f'{msg["angle"]:.1f} °')
+                if msg['winch'] == 1:
+                    self.rot_values[0].set(f'{msg["angle"]:.1f} °')
+                if msg['winch'] == 2:
+                    self.rot_values[1].set(f'{msg["angle"]:.1f} °')
             elif msg.get('actuator_status') == 'linear':
                 if msg['status'] == 'off':
                     self.linear_ready.config(text = '')
@@ -513,7 +529,11 @@ def rotary_control(q_cmd, q_status):
 
     db = utils.database(cfg.db_file)
 
-    w = winch.Winch(db)  # this only controls winch 1
+    winch2 = True
+
+    w1 = winch.Winch(db, winch=1)
+    if winch2:
+        w2 = winch.Winch(db, winch=2)
 
     testing = False
     debug = False
@@ -532,23 +552,27 @@ def rotary_control(q_cmd, q_status):
                 if debug: print('Turning on rotary')
                 state = 'on'
                 q_status.put({'actuator_status': 'rotary', 'status': 'starting'})
-                w._startup()
-                w.rot.enable()
-                w.rot.set_motion_profile(max_accel=10)
+                w1._startup()
+                if winch2: w2._startup()
+                w1.rot.enable()
+                if winch2: w2.rot.enable()
+                w1.rot.set_motion_profile(max_accel=10)
+                if winch2: w2.rot.set_motion_profile(max_accel=10)
                 q_status.put({'actuator_status': 'rotary', 'status': 'started'})
                 enabled = True
 
             if msg['action'] == 'stop':
                 if state == 'on':
                     if debug: print('Stopping rotary')
-                    w.move(0)
-                    #w.rot._disable_timeout()
+                    w1.move(0)
 
             if msg['action'] == 'turn off':
                 if state != 'off':
                     if debug: print('Turning off rotary')
-                    w.rot.disable()
-                    w._shutdown()
+                    w1.rot.disable()
+                    if winch2: w2.rot.disable()
+                    w1._shutdown()
+                    if winch2: w2._shutdown()
                     q_status.put({'actuator_status': 'rotary', 'status': 'off'})
                 state = 'off'
                 enabled = False
@@ -558,16 +582,19 @@ def rotary_control(q_cmd, q_status):
                     s = msg['speed']
                     if msg["dir"] == 'haul in':
                         s = s * -1
-                    w.move(s)
-                    w.rot._enable_timeout(rotary_timeout)
+                    w1.move(s)
+                    w1.rot._enable_timeout(rotary_timeout)
 
         sleep(0.05)
 
         # periodically get the actuator positions and send back to GUI
         if (dt.now(UTC) - last_position_time).total_seconds() >= rotary_position_interval:
             if enabled:
-                angle = w.rot.system_info().total_degrees
-                q_status.put({'actuator_data': 'rotary', 'angle': angle})
+                angle1 = w1.rot.system_info().total_degrees
+                q_status.put({'actuator_data': 'rotary', 'winch': 1, 'angle': angle1})
+                if winch2:
+                    angle2 = w2.rot.system_info().total_degrees
+                q_status.put({'actuator_data': 'rotary', 'winch': 2, 'angle': angle2})
                 last_position_time = dt.now(UTC)
 
 

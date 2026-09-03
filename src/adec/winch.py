@@ -9,8 +9,8 @@ import rotary
 
 
 def power_down():
-    lib8relind.set(stack=cfg.r1_stack, relay=cfg.r1_relay, value=0)
-    lib8relind.set(stack=cfg.r2_stack, relay=cfg.r2_relay, value=0)
+    lib8relind.set(stack=cfg.r_stack[1], relay=cfg.r_relay[1], value=0)
+    lib8relind.set(stack=cfg.r_stack[2], relay=cfg.r_relay[2], value=0)
 
 
 class Winch:
@@ -21,8 +21,10 @@ class Winch:
         DEPLOYED = 2
         UNKNOWN = 3
 
-    def __init__(self, db: utils.database):
-        self.rot = rotary.Rotary(cfg.rotary_port1, db)
+    def __init__(self, db: utils.database, winch=1):
+
+        self.winch = winch
+        self.rot = rotary.Rotary(cfg.rotary_port[self.winch], db)
         self.rot_tolerance = 5.0  # [deg]
         self.powered = False
         self.state = Winch.w_state.UNKNOWN
@@ -32,7 +34,7 @@ class Winch:
         if self.state != Winch.w_state.DEPLOYED:
             logging.info('Deploying sphere')
             self._startup()
-            self._goto(cfg.r1_deployed_angle)
+            self._goto(cfg.r_deployed_angle[self.winch])
             self.state = Winch.w_state.DEPLOYED
             self._shutdown()
         else:
@@ -43,7 +45,7 @@ class Winch:
         if self.state != Winch.w_state.STOWED:
             logging.info('Stowing sphere')
             self._startup()
-            self._goto(cfg.r1_stowed_angle)
+            self._goto(cfg.r_stowed_angle[self.winch])
             self.state = Winch.w_state.STOWED
             self._shutdown()
         else:
@@ -124,7 +126,11 @@ class Winch:
 
         logging.info('Turning on the winch')
 
-        lib8relind.set(stack=cfg.r1_stack, relay=cfg.r1_relay, value=1)
+        lib8relind.set(
+            stack=cfg.r_stack[self.winch],
+            relay=cfg.r_relay[self.winch],
+            value=1
+        )
         self.powered = True
 
         # need to wait this time for the motor to power on.
@@ -140,5 +146,9 @@ class Winch:
         self.rot.close()
 
         sleep(1.0)
-        lib8relind.set(stack=cfg.r1_stack, relay=cfg.r1_relay, value=0)
+        lib8relind.set(
+            stack=cfg.r_stack[self.winch],
+            relay=cfg.r_relay[self.winch],
+            value=0
+        )
         self.powered = False

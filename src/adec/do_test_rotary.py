@@ -13,7 +13,7 @@ sleep(2.0)  # need to wait this time for the motor to power on.
 
 db = utils.database(cfg.db_file)
 
-rot = rotary.Rotary(cfg.rotary_port1, db)
+rot = rotary.Rotary(cfg.rotary_port[1], db)
 
 rot.open()
 

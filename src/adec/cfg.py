@@ -153,23 +153,23 @@ ct_cond_out_of_water = 0.05
 
 # rotary_port1 = '/dev/ttySC2'
 # rotary_port2 = '/dev/ttySC0'
-rotary_port1 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LF3D6-if00-port0'
-rotary_port2 = '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LND01-if00-port0'
+rotary_port = {
+     1: '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LF3D6-if00-port0',
+     2: '/dev/serial/by-id/usb-FTDI_USB-RS232-WE_AV0LND01-if00-port0'
+}
 
 rot_timeout = 600  # [s]
 
 # Absolute angular rotation needed for retrieved and deployed sphere/weight
-r1_stowed_angle = 44500  # [deg] almost tight in frame
-r1_deployed_angle = 31110  # [deg]  6 m below frame
+r_stowed_angle = {1: 44500, 2: 0}  # [deg] almost tight in frame
+r_deployed_angle = {1: 31110, 2: 0}  # [deg]  6 m below frame
 
 # for testing
 # r1_stowed_angle = 45000  # [deg]
 # r1_deployed_angle = 44800.0  # [deg]
 
-r1_stack = relays['rotary_1'].stack
-r1_relay = relays['rotary_1'].relay
-r2_stack = relays['rotary_2'].stack
-r2_relay = relays['rotary_2'].relay
+r_stack = {1: relays['rotary_1'].stack, 2: relays['rotary_2'].stack}
+r_relay = {1: relays['rotary_1'].relay, 2: relays['rotary_2'].relay}
 
 #######################################
 # Acoustic modem
