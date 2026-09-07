@@ -12,10 +12,10 @@ from time import monotonic, sleep
 import adec_platform
 import cfg
 import lib8relind
+import lines
 import nortek
 import numpy as np
 import utils
-import winch
 
 
 class state(Enum):
@@ -68,7 +68,7 @@ def main():
 
     # Ensure things are turned off
     adec_platform.power_off()
-    winch.power_down()
+    lines.Lines.power_down()
     for relay in cfg.nortek_relays:
         lib8relind.set(cfg.nortek_stack, relay, 0)
 
@@ -85,7 +85,7 @@ def main():
     logging.info(f'Target calibration depths are: {targets} m')
 
     # Things that will be controlled
-    w = winch.Winch(db)
+    sphere_lines = lines.Lines(db)
     p = adec_platform.Platform()
 
     # Pause until we're in the water
@@ -111,7 +111,7 @@ def main():
                 logging.info('Using nortek on relay %d for depth data', relay)
                 db.add_message_data(f'Using {relay} for depth')
                 sig100 = subprocess.Popen([sys.executable, cfg.run_nortek_program, ip[0]])
-                # TODO the subprocess could fail without starting a nortek, so need
+                # TODO: the subprocess could fail without starting a nortek, so need
                 # to cope with that.
                 depth_nortek_relay = relay
                 break
@@ -135,7 +135,7 @@ def main():
             # db.add_message_data('No recent depth information available, waiting')
             activity.set(state.WAITING)
             if not disable_winch:
-                w.stow()  # we don't know the depth, so do this to be sure
+                sphere_lines.stow()  # we don't know the depth, so do this to be sure
             # p.goto_position('retract')
             sleep(cfg.wait_shallow)
             continue
@@ -143,7 +143,7 @@ def main():
         if activity == state.WAITING and not db.in_water(cfg.recent_period):
             logging.info('ADEC not in water, waiting')
             if not disable_winch:
-                w.stow()
+                sphere_lines.stow()
             # p.goto_position('retract')
             sleep(cfg.in_water_recheck)
             continue
@@ -152,7 +152,7 @@ def main():
             logging.info('At shallow depth (%.1f m), waiting', depth_now)
             # db.add_message_data(f'At shallow depth ({depth_now:.1f} m), waiting')
             if not disable_winch:
-                w.stow()
+                sphere_lines.stow()
             # p.goto_position('retract')
             activity.set(state.WAITING)
             sleep(cfg.wait_shallow)
@@ -176,7 +176,7 @@ def main():
             # db.add_message_data('Calibrating')
 
             if not disable_winch:
-                w.deploy()
+                sphere_lines.deploy()
             # p.goto_position('calibrate')
 
             # Which target depth are we at?

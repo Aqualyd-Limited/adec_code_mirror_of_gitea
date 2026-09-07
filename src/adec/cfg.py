@@ -164,6 +164,20 @@ rot_timeout = 600  # [s]
 r_stowed_angle = {1: 44500, 2: 0}  # [deg] almost tight in frame
 r_deployed_angle = {1: 31110, 2: 0}  # [deg]  6 m below frame
 
+# New way of controlling the winch lines. Each item in the list sets the
+# winch absolute angular positions in degrees to move to to go from the
+# retrieved to deployed state.
+# Running the items in reverse goes from deployed to retrieved.
+# Movement for both winches in a step happens simultaneously.
+
+line_control = [
+    {'w1': 0, 'w2': 0, 'speed': 1, 'label': 'retrieved'},
+    {'w1': 0, 'w2': 0, 'speed': 1, 'label': 'release weight'},
+    {'w1': 0, 'w2': 0, 'speed': 1, 'label': 'move to full depth'},
+    {'w1': 0, 'w2': 0, 'speed': 1, 'label': 'transfer weight to sphere lines'},
+    {'w1': 0, 'w2': 0, 'speed': 1, 'label': 'deployed'},
+]
+
 # for testing
 # r1_stowed_angle = 45000  # [deg]
 # r1_deployed_angle = 44800.0  # [deg]

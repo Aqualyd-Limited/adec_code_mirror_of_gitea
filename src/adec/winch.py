@@ -8,11 +8,6 @@ import lib8relind
 import rotary
 
 
-def power_down():
-    lib8relind.set(stack=cfg.r_stack[1], relay=cfg.r_relay[1], value=0)
-    lib8relind.set(stack=cfg.r_stack[2], relay=cfg.r_relay[2], value=0)
-
-
 class Winch:
     """Control the sphere and weight winch."""
 
@@ -27,18 +22,6 @@ class Winch:
         self.rot = rotary.Rotary(cfg.rotary_port[self.winch], db)
         self.rot_tolerance = 5.0  # [deg]
         self.powered = False
-        self.state = Winch.w_state.UNKNOWN
-
-    def deploy(self):
-
-        if self.state != Winch.w_state.DEPLOYED:
-            logging.info('Deploying sphere')
-            self._startup()
-            self._goto(cfg.r_deployed_angle[self.winch])
-            self.state = Winch.w_state.DEPLOYED
-            self._shutdown()
-        else:
-            logging.debug('Deploy requested, but already deployed')
 
     def stow(self):
 
