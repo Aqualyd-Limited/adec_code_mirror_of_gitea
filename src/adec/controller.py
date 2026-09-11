@@ -23,6 +23,7 @@ class state(Enum):
     STARTUP = 0
     WAITING = 1
     CALIBRATING = 2
+    STOPPED = 3
 
 
 class Activity:
