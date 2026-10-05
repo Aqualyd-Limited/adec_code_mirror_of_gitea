@@ -49,12 +49,33 @@ class Lines:
         else:
             logging.debug('Deploy requested, but already deployed')
 
-    def _move_winches(self, step):
+    def stow(self):
+        """Stow the sphere and weight."""
+        if self.state != Lines.state.STOWED:
+            logging.info('Stowing sphere')
+            if self.use_steps:
+                self.startup()
+                for step in reversed(self.steps):
+                    self._move_winches(step, reversed=True)
+                self.state = Lines.state.STOWED
+                self.shutdown()
+            else:
+                self.w1._startup()
+                self.w1._goto(cfg.r_stowed_angle[1])
+                self.state = Lines.state.STOWED
+                self.w1._shutdown()
+        else:
+            logging.debug('Stow requested, but already stowed')
+
+    def _move_winches(self, step, reversed=False):
         """Move the winches one step and wait for that step to finish."""
         circum1 = cfg.w1_diameter * pi  # [m]
         circum2 = cfg.w2_diameter * pi  # [m]
-        target1 = self.w1.at() + step['d1'] / circum1 * 360  # [deg]
-        target2 = self.w2.at() + step['d2'] / circum2 * 360  # [deg]
+
+        sign = -1.0 if reversed else 1.0
+
+        target1 = self.w1.at() + (sign * step['d1'] / circum1 * 360)  # [deg]
+        target2 = self.w2.at() + (sign * step['d2'] / circum2 * 360)  # [deg]
 
         # convert requested speed from m/min
         speed1 = step['s1'] / circum1  # [RPM]
@@ -70,24 +91,6 @@ class Lines:
             sleep(2)  # seconds
             if abs(self.w1.at() - target1) < tol and abs(self.w2.at() - target2) < tol:
                 at_target = True
-
-    def stow(self):
-        """Stow the sphere and weight."""
-        if self.state != Lines.state.STOWED:
-            logging.info('Stowing sphere')
-            if self.use_steps:
-                self.startup()
-                for step in reversed(self.steps):
-                    self._move_winches(step)
-                self.state = Lines.state.STOWED
-                self.shutdown()
-            else:
-                self.w1._startup()
-                self.w1._goto(cfg.r_stowed_angle[1])
-                self.state = Lines.state.STOWED
-                self.w1._shutdown()
-        else:
-            logging.debug('Stow requested, but already stowed')
 
     @staticmethod
     def power_down():

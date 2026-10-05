@@ -174,7 +174,7 @@ r_deployed_angle = {1: 31110, 2: 0}  # [deg]  6 m below frame
 # w2 has the weight line
 
 line_control = [
-    {'d1': 0.0, 'd2': 0.2, 's1': 1.0, 's2': 0.0, 'label': 'lower weight from storage tube'},
+    {'d1': 0.0, 'd2': 0.2, 's1': 0.0, 's2': 1.0, 'label': 'lower weight from storage tube'},
     {'d1': 5.0, 'd2': 5.0, 's1': 2.0, 's2': 2.0, 'label': 'lower sphere and weight to full depth'},
     {'d1': 0.0, 'd2': 0.1, 's1': 0.0, 's2': 1.0, 'label': 'transfer weight to sphere lines'},
 ]
