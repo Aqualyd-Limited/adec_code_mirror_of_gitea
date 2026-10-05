@@ -165,22 +165,23 @@ r_stowed_angle = {1: 44500, 2: 0}  # [deg] almost tight in frame
 r_deployed_angle = {1: 31110, 2: 0}  # [deg]  6 m below frame
 
 # New way of controlling the winch lines. Each item in the list sets the
-# winch absolute angular positions in degrees to move to to go from the
-# retrieved to deployed state.
+# winch line out to move.
 # Running the items in reverse goes from deployed to retrieved.
 # Movement for both winches in a step happens simultaneously.
+# Speed is in m/min
+# Distance out is in metres relative to the previous step
+# w1 has the sphere lines
+# w2 has the weight line
 
 line_control = [
-    {'w1': 0, 'w2': 0, 'speed': 1, 'label': 'retrieved'},
-    {'w1': 0, 'w2': 0, 'speed': 1, 'label': 'release weight'},
-    {'w1': 0, 'w2': 0, 'speed': 1, 'label': 'move to full depth'},
-    {'w1': 0, 'w2': 0, 'speed': 1, 'label': 'transfer weight to sphere lines'},
-    {'w1': 0, 'w2': 0, 'speed': 1, 'label': 'deployed'},
+    {'d1': 0.0, 'd2': 0.2, 's1': 1.0, 's2': 0.0, 'label': 'lower weight from storage tube'},
+    {'d1': 5.0, 'd2': 5.0, 's1': 2.0, 's2': 2.0, 'label': 'lower sphere and weight to full depth'},
+    {'d1': 0.0, 'd2': 0.1, 's1': 0.0, 's2': 1.0, 'label': 'transfer weight to sphere lines'},
 ]
 
-# for testing
-# r1_stowed_angle = 45000  # [deg]
-# r1_deployed_angle = 44800.0  # [deg]
+# Diameter of the winch drums
+w1_diameter = 0.040  # [m]
+w2_diameter = 0.080  # [m]
 
 r_stack = {1: relays['rotary_1'].stack, 2: relays['rotary_2'].stack}
 r_relay = {1: relays['rotary_1'].relay, 2: relays['rotary_2'].relay}

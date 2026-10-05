@@ -3,9 +3,9 @@ from enum import Enum
 from time import sleep
 
 import cfg
-import utils
 import lib8relind
 import rotary
+import utils
 
 
 class Winch:
@@ -71,7 +71,7 @@ class Winch:
         """
         self.rot.move_at_speed(speed, timeout)
 
-    def _goto(self, target):
+    def _goto(self, target, speed=None, blocking=True):
 
         logging.info('Running winch to angle %.1f°', target)
 
@@ -81,7 +81,13 @@ class Winch:
 
         self.rot.enable()
 
-        self.rot.goto_angle(target)
+        if speed is not None:
+            self.rot.goto_angle_at_speed(target, speed)
+        else:
+            self.rot.goto_angle(target)
+
+        if not blocking:
+            return
 
         # TODO: how to tell if we have wound too far? Will this ever happen?
         angle = self.rot.system_info().total_degrees

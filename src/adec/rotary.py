@@ -130,14 +130,21 @@ class Rotary:
 
     def goto_angle(self, angle: float):
         """Goto the specified angle (deg)."""
-        cmd = struct.pack('>ci', bytes('S', 'ASCII'), int(angle*1000))
+        cmd = struct.pack('>ci', bytes('S', 'ASCII'), round(angle*1000))
         logging.debug('Rotary actuator going to %.1f deg', angle)
         self.db.add_message_data(f'Rotary actuator going to {angle:.1f} deg')
         return self._send(cmd)
 
     def goto_angle_at_speed(self, angle: float, speed: float):
         """Goto the specified angle (deg) at the specified speed (rpm)."""
-        cmd = struct.pack('>cIiIB', bytes('K', 'ASCII'), int(angle*1000), int(speed*1000), 1000, 0)
+        cmd = struct.pack(
+            '>cIiIB',
+            bytes('K', 'ASCII'),
+            round(angle*1000),
+            round(speed*1000),
+            1000,
+            0
+        )
         logging.debug('Rotary actuator going to %.1f deg at speed %.1f rpm', angle, speed)
         self.db.add_message_data(f'Rotary actuator going to {angle:.1f} deg at speed {speed:.1f}')
         return self._send(cmd)
