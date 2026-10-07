@@ -317,22 +317,34 @@ class GUI:
             ).pack(side=tk.LEFT, padx=5, fill=tk.X, expand=tk.NO)
         ttk.Label(container, text=' mm/s').pack(side=tk.LEFT, padx=10, pady=10)
 
-        ttk.Separator(ctl_frame, orient='horizontal').pack(side=tk.TOP, fill=tk.X)
+        ttk.Separator(action_frame, orient='horizontal').pack(side=tk.TOP, fill=tk.X)
 
         # Action buttons
-        deploy_go_btn = ttk.Button(action_frame, text='Go', command=self.deploy_go)
-        deploy_stop_btn = ttk.Button(action_frame, text='Stop', command=self.deploy_stop)
+        deploy_go_btn = ttk.Button(
+            action_frame,
+            text='Start deployment',
+            command=self.deploy_go
+        ).pack(side=tk.LEFT, padx=5, pady=5)
+        deploy_stop_btn = ttk.Button(
+            action_frame,
+            text='Stop deployment',
+            command=self.deploy_stop
+        ).pack(side=tk.RIGHT, padx=5, pady=5)
 
-        # App buttons
+
+        # Window buttons
+        ttk.Separator(btn_frame, orient='horizontal').pack(side=tk.TOP, fill=tk.X)
         close_btn = ttk.Button(btn_frame, text='Close', command=self.close)
         close_btn.pack(side=tk.RIGHT, padx=5, pady=5)
 
         self.update_status()
 
     def deploy_go(self):
+        print('Restarting deployment service')
         subprocess.call(['sudo', 'systemctl', 'restart', 'adec_controller'])
 
     def deploy_stop(self):
+        print('Stopping deployment service')
         subprocess.call(['sudo', 'systemctl', 'stop', 'adec_controller'])
 
     def update_status(self):
