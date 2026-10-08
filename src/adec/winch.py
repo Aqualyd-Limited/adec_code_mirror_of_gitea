@@ -80,11 +80,12 @@ class Winch:
             return
 
         self.rot.enable()
-
+        self.rot._disable_timeout()
         if speed is not None:
             self.rot.goto_angle_at_speed(target, speed)
         else:
             self.rot.goto_angle(target)
+        self.rot._enable_timeout()
 
         if not blocking:
             return
@@ -96,11 +97,11 @@ class Winch:
 
         while abs(angle - target) > self.rot_tolerance:
 
-            if prev_angle:
-                if abs(angle - prev_angle) < self.rot_tolerance:
-                    logging.warning('Winch movement stopped unexpectantly')
-                    self.rot.disable()
-                    break
+            # if prev_angle:
+            #     if abs(angle - prev_angle) < self.rot_tolerance:
+            #         logging.warning('Winch movement stopped unexpectantly')
+            #        self.rot.disable()
+            #        break
 
             logging.info('Winch at %.1f°', angle)
             prev_angle = angle

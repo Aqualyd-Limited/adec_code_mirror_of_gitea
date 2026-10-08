@@ -17,8 +17,8 @@ class Lines:
         UNKNOWN = 3
 
     def __init__(self, db: utils.database, use_steps=False):
-        self.w1 = winch.Winch(db)
-        self.w2 = winch.Winch(db)
+        self.w1 = winch.Winch(db, winch=1)
+        self.w2 = winch.Winch(db, winch=2)
         self.state = Lines.state.UNKNOWN
         self.steps = cfg.line_control
         self.use_steps = use_steps
@@ -69,27 +69,43 @@ class Lines:
 
     def _move_winches(self, step, reversed=False):
         """Move the winches one step and wait for that step to finish."""
-        circum1 = cfg.w1_diameter * pi  # [m]
-        circum2 = cfg.w2_diameter * pi  # [m]
+        # circum1 = cfg.w1_diameter * pi  # [m]
+        # circum2 = cfg.w2_diameter * pi  # [m]
 
         sign = -1.0 if reversed else 1.0
 
-        target1 = self.w1.at() + (sign * step['d1'] / circum1 * 360)  # [deg]
-        target2 = self.w2.at() + (sign * step['d2'] / circum2 * 360)  # [deg]
+        # target1 = self.w1.at() + (sign * step['d1'] / circum1 * 360)  # [deg]
+        # target2 = self.w2.at() + (sign * step['d2'] / circum2 * 360)  # [deg]
+
+        target1 = self.w1.at() + (sign * step['r1'])  # [deg]
+        target2 = self.w2.at() + (sign * step['r2'])  # [deg]
 
         # convert requested speed from m/min
-        speed1 = step['s1'] / circum1  # [RPM]
-        speed2 = step['s2'] / circum2  # [RPM]
+        # speed1 = step['s1'] / circum1  # [RPM]
+        # speed2 = step['s2'] / circum2  # [RPM]
 
-        self.w1._goto(target1, speed1, blocking=False)
-        self.w2._goto(target2, speed2, blocking=False)
+        target1 = step['r1']
+        target2 = step['r2']
+
+        speed1 = step['s1']
+        speed2 = step['s2']
+
+        print(f'target1 is {target1}, target2 = {target2}')
+        print(f'speed 1 is {speed1}, speed2 = {speed2}')
+
+        # self.w1._goto(target1, speed1, blocking=False)
+        # self.w2._goto(target2, speed2, blocking=False)
 
         # Wait until we get to the requested target rotations
         at_target = False
         tol = 10  # degrees
         while not at_target:
-            sleep(2)  # seconds
-            if abs(self.w1.at() - target1) < tol and abs(self.w2.at() - target2) < tol:
+            sleep(1)  # seconds
+            w1_at = self.w1.at()
+            w2_at = self.w2.at()
+            print(f'w1 at {w1_at}, w2 at {w2_at}')
+            if abs(w1_at - target1) < tol and abs(w2_at - target2) < tol:
+                print('Both winches at target')
                 at_target = True
 
     @staticmethod

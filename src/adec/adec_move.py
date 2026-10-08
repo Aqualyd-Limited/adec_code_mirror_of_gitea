@@ -84,6 +84,7 @@ class RepeatingButton(ttk.Button):
             master=parent,
             text=text,
             command=command,
+            # takefocus=False,
             **kwargs)
         self.command = command
         self.command_on_release = command_on_release
@@ -155,6 +156,11 @@ class GUI:
         style.configure('TLabel', font=(std_font, std_size))
         style.configure('TEntry', font=(std_font, std_size))
         style.configure('TCheckbutton', font=(std_font, std_size))
+        #style.map(
+        #    'TButton',
+        #    background=[('active', '!pressed', 'SystemButtonFace')],
+        #    relief=[('pressed', tk.FLAT), ('!pressed', tk.FLAT)]
+        #)
 
         ctl_frame = ttk.Frame(self.root)
         action_frame = ttk.Frame(self.root)

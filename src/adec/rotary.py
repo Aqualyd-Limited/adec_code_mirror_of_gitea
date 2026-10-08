@@ -140,8 +140,8 @@ class Rotary:
         cmd = struct.pack(
             '>cIiIB',
             bytes('K', 'ASCII'),
-            round(angle*1000),
             round(speed*1000),
+            round(angle*1000),
             1000,
             0
         )
