@@ -14,6 +14,7 @@ import adec_platform
 import cfg
 import utils
 import winch
+import SM16relind
 
 # logger = utils.setupLogging(cfg.logDirectory, 'adec_move')
 
@@ -164,9 +165,11 @@ class GUI:
 
         ctl_frame = ttk.Frame(self.root)
         action_frame = ttk.Frame(self.root)
+        relay_frame = ttk.Frame(self.root)
         btn_frame = ttk.Frame(self.root)
         ctl_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         action_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        relay_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         btn_frame.pack(side=tk.TOP, fill=tk.X, expand=False)
 
         rot_frame = ttk.Frame(ctl_frame)
@@ -176,6 +179,11 @@ class GUI:
 
         linear_frame = ttk.Frame(ctl_frame)
         linear_frame.pack(side=tk.TOP, fill=tk.X, expand=True)
+
+        ttk.Separator(ctl_frame, orient='horizontal').pack(side=tk.TOP, fill=tk.X)
+
+        relay_frame = ttk.Frame(ctl_frame)
+        relay_frame.pack(side=tk.TOP, fill=tk.X, expand=True)
 
         ###########################################
         # Rotary actuators
@@ -325,6 +333,17 @@ class GUI:
 
         ttk.Separator(action_frame, orient='horizontal').pack(side=tk.TOP, fill=tk.X)
 
+        ###########################################
+        # Power relays for some other equipment
+        self.ct_power_state = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            relay_frame,
+            text='Enable CT sensor power',
+            variable=self.ct_power_state,
+            command=self.toggle_ct_power
+        ).pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
+
+
         # Action buttons
         deploy_go_btn = ttk.Button(
             action_frame,
@@ -465,6 +484,17 @@ class GUI:
             else:
                 b.configure(state=tk.DISABLED)
 
+    def toggle_ct_power(self):
+        """Turn on or off the CT sensor."""
+        state = self.ct_power_state.get()
+
+        rel = SM16relind.SM16relind(cfg.ct_stack)
+        if state:
+            print('Turning on CT sensor power')
+            rel.set(cfg.ct_relay, 1)
+        else:
+            print('Turning off CT sensor power')
+            rel.set(cfg.ct_relay, 0)
 
 def linear_control(q_cmd, q_status):
     """Control the linear actuators.
