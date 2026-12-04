@@ -23,17 +23,6 @@ class Winch:
         self.rot_tolerance = 5.0  # [deg]
         self.powered = False
 
-    def stow(self):
-
-        if self.state != Winch.w_state.STOWED:
-            logging.info('Stowing sphere')
-            self._startup()
-            self._goto(cfg.r_stowed_angle[self.winch])
-            self.state = Winch.w_state.STOWED
-            self._shutdown()
-        else:
-            logging.debug('Stow requested, but already stowed')
-
     def at(self):
         """Get the current rotation.
 
@@ -51,8 +40,7 @@ class Winch:
         if not self.rot.is_open():
             self.rot.open()
             opened = True
-
-        sleep(1.0)  # give it time to sort itself out...
+            sleep(1.0)  # give it time to sort itself out...
 
         angle = self.rot.system_info().total_degrees
 

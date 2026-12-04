@@ -86,7 +86,7 @@ def main():
     logging.info(f'Target calibration depths are: {targets} m')
 
     # Things that will be controlled
-    sphere_lines = lines.Lines(db)
+    sphere_lines = lines.Lines(db, use_steps=True)
     p = adec_platform.Platform()
 
     # Pause until we're in the water
