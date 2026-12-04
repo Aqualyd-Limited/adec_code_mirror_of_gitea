@@ -1,6 +1,7 @@
 import logging
 import traceback
 from collections import namedtuple
+from time import sleep
 
 import cfg
 import gsw
@@ -22,9 +23,23 @@ ser = None
 
 
 def run():
+    ser.open()
     while True:
+
+        data = ser.readline()
+
+        if len(data) == 0:
+            # likely timed out due to a receiv bug in the serial board
+            # that is being used (Sequent Microsystems). The solution is to
+            # close and reopen the port when we time out beyond the expected
+            # interval that the CT sensor sends data.
+            ser.close()
+            sleep(1)
+            ser.open()
+            continue
+
         try:
-            line = ser.readline().decode('ASCII').strip(' !%')
+            line = data.decode('ASCII').strip(' !%')
         except UnicodeDecodeError:
             logging.info('Unicode decode error - ignoring')
             continue
@@ -35,7 +50,7 @@ def run():
                 m = ct_measurement(int(p[1]), int(p[2]), float(p[4]), float(p[6]), float(p[8]),
                                     float(p[10]), float(p[12]), float(p[14]), float(p[16]),
                                     int(p[18]))
-            except ValueError:
+            except (ValueError, IndexError):
                 logging.warning('Invalid data received: "%s"', m)
                 continue
 
@@ -47,7 +62,7 @@ def run():
             salinity = gsw.conversions.SP_from_C(m.conductivity, m.temperature, 0.0)
             db.add_ct_data(m.temperature, m.conductivity, salinity)
         else:
-            logging.warning('Received unexpected data: "%s"', line)
+            logging.warning('Received non measurement data: "%s"', line)
 
 
 def cleanup():
@@ -81,7 +96,13 @@ if __name__ == "__main__":
         rel.set(cfg.ct_relay, 1)
 
         logging.info('Connecting to CT sensor on port %s', cfg.ct_port)
-        ser = serial.Serial(cfg.ct_port, baudrate=cfg.ct_baudrate, xonxoff=True)
+        ser = serial.Serial(
+            port=None,
+            baudrate=cfg.ct_baudrate,
+            xonxoff=True,
+            timeout=40
+            )
+        ser.port = cfg.ct_port
 
         run()
     except KeyboardInterrupt:
