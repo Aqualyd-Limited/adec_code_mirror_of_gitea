@@ -44,19 +44,19 @@ rotary_timeout = 1000  # [ms]
 linear_timeout = 1000  # [ms]
 
 
-def window_closed(root, job, q_rotary, q_linear):
+def window_closed(root, job, queues):
     """Call to nicely end the whole program."""
     if job:
         root.after_cancel(job)
 
-    q_rotary.put({'action': 'turn off'})
-    q_linear.put({'action': 'turn off'})
+    for q in queues:
+        q.put({'action': 'turn off'})
     sleep(2)  # time for the threads to get the message and turn things off
 
     root.quit()
 
 
-def on_exit(root, job, sig, q_rotary, q_linear):
+def on_exit(root, job, sig, queues):
     """Call when the Windows cmd console closes."""
     if job:
         root.after_cancel(job)
@@ -65,7 +65,7 @@ def on_exit(root, job, sig, q_rotary, q_linear):
 
     # not sure why this call is needed...
     if job:
-        window_closed(root, job, q_rotary, q_linear)
+        window_closed(root, job, queues)
 
 
 class RepeatingButton(ttk.Button):
@@ -707,6 +707,33 @@ def sphere_control(q_cmd, q_status):
             if msg['action'] == 'deploy':
                 ctl.stow()
 
+            if msg['action'] == 'turn off':
+                ctl.shutdown()
+                ctl.power_down()
+
+        sleep(0.1)
+
+
+def platform_control(q_cmd, q_status):
+    """Does a tranducer platform rotation."""
+
+    debug = True
+    testing = True
+
+    p = adec_platform.Platform()
+
+    while True:
+        while not q_cmd.empty():
+            msg = q_cmd.get()
+            if debug:
+                print(msg)
+            if testing:
+                sleep(0.1)
+                continue
+
+            if msg['action'] == 'beam_map':
+                p.beam_map(10, 10)
+
         sleep(0.1)
 
 
@@ -720,15 +747,18 @@ def main():
     q_linear = queue.Queue()
     q_status = queue.Queue()
     q_sphere = queue.Queue()
+    q_platform = queue.Queue()
 
     t_rotary = threading.Thread(target=rotary_control, args=(q_rotary, q_status))
     t_linear = threading.Thread(target=linear_control, args=(q_linear, q_status))
     t_sphere = threading.Thread(target=sphere_control, args=(q_sphere, q_status))
+    t_platform = threading.Thread(target=platform_control, args=(q_platform, q_status))
 
     # so the threads close when main() ends
     t_rotary.daemon = True
     t_linear.daemon = True
     t_sphere.daemon = True
+    t_platform.daemon = True
 
     root = tk.Tk()
     gui = GUI(root, q_rotary, q_linear, q_status)
@@ -736,17 +766,20 @@ def main():
     t_rotary.start()
     t_linear.start()
     t_sphere.start()
+    t_platform.start()
 
     # For Windows, catch when the console is closed
     if sys.platform == "win32":
         import win32api
         win32api.SetConsoleCtrlHandler(
-            partial(on_exit, gui.root, gui.job, q_rotary, q_sphere, q_linear),
+            partial(on_exit, gui.root, gui.job, [q_rotary, q_linear, q_sphere, q_platform]),
             True
             )
 
     # Start the Tkinter event loop
-    root.protocol("WM_DELETE_WINDOW", lambda: window_closed(root, gui.job, q_rotary, q_linear))
+    root.protocol(
+        "WM_DELETE_WINDOW",
+        lambda: window_closed(root, gui.job, [q_rotary, q_linear, q_sphere, q_platform]))
     root.mainloop()
 
 
