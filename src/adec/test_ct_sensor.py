@@ -7,8 +7,12 @@ from datetime import datetime
 rel = SM16relind.SM16relind(cfg.ct_stack)
 rel.set(cfg.ct_relay, 1)
 
-ser = serial.Serial(cfg.ct_port, baudrate=cfg.ct_baudrate, xonxoff=True, timeout=40)
+ser = serial.Serial(port=None, baudrate=cfg.ct_baudrate, xonxoff=True, timeout=40)
+ser.port = cfg.ct_port
+ser.open()
+
 while True:
+
     line = ser.readline()
 
     if len(line) > 0:
@@ -25,5 +29,5 @@ while True:
         # rel.set(cfg.ct_relay, 0)
         sleep(1)
         # rel.set(cfg.ct_relay, 1)
-        ser = serial.Serial(cfg.ct_port, baudrate=cfg.ct_baudrate, xonxoff=True, timeout=10)
+        ser.open()
         print('Reopened the serial port and trying again')
