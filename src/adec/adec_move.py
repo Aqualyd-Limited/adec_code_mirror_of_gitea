@@ -15,6 +15,7 @@ import cfg
 import utils
 import winch
 import SM16relind
+import lines
 
 # logger = utils.setupLogging(cfg.logDirectory, 'adec_move')
 
@@ -138,12 +139,13 @@ class RepeatingButton(ttk.Button):
         return 'break'
 
 class GUI:
-    def __init__(self, root, rotary_queue, linear_queue, status_queue):
+    def __init__(self, root, rotary_queue, linear_queue, sphere_queue, status_queue):
 
         self.root = root
         self.job = None
         self.linear_queue = linear_queue
         self.rotary_queue = rotary_queue
+        self.sphere_queue = sphere_queue
         self.status_queue = status_queue
 
         root.title("ADEC move")
@@ -165,10 +167,12 @@ class GUI:
 
         ctl_frame = ttk.Frame(self.root)
         action_frame = ttk.Frame(self.root)
+        test_frame = ttk.Frame(self.root)
         relay_frame = ttk.Frame(self.root)
         btn_frame = ttk.Frame(self.root)
         ctl_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         action_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        test_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         relay_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         btn_frame.pack(side=tk.TOP, fill=tk.X, expand=False)
 
@@ -333,6 +337,26 @@ class GUI:
 
         ttk.Separator(action_frame, orient='horizontal').pack(side=tk.TOP, fill=tk.X)
 
+        ##########################################
+        # Some onboard testing functionality
+        ttk.Button(
+            test_frame,
+            text='Test sphere deploy',
+            command=self.sphere_deploy,
+        ).pack(side=tk.LEFT, padx=5, pady=5)
+
+        ttk.Button(
+            test_frame,
+            text='Test sphere retrieval',
+            command=self.sphere_retrieve,
+        ).pack(side=tk.LEFT, padx=5, pady=5)
+
+        ttk.Button(
+            test_frame,
+            text='Test platform rotation',
+            command=self.platform_rotate,
+        ).pack(side=tk.LEFT, padx=5, pady=5)
+
         ###########################################
         # Power relays for some other equipment
         self.ct_power_state = tk.BooleanVar(value=False)
@@ -371,6 +395,12 @@ class GUI:
     def deploy_stop(self):
         print('Stopping deployment service')
         subprocess.call(['sudo', 'systemctl', 'stop', 'adec_controller'])
+
+    def sphere_deploy(self):
+        self.sphere_queue.put({'action': 'deploy'})
+
+    def sphere_retrieve(self):
+        self.sphere_queue.put({'action': 'retrieve'})
 
     def update_status(self):
         """Updates the actuator position display."""
@@ -653,6 +683,33 @@ def rotary_control(q_cmd, q_status):
                 last_position_time = dt.now(UTC)
 
 
+def sphere_control(q_cmd, q_status):
+    """Retrieves and deploys the sphere."""
+
+    debug = True
+    testing = True
+
+    db = utils.database(cfg.db_file)
+    ctl = lines.Lines(db, use_steps=True)
+
+    while True:
+        while not q_cmd.empty():
+            msg = q_cmd.get()
+            if debug:
+                print(msg)
+            if testing:
+                sleep(0.1)
+                continue
+
+            if msg['action'] == 'retrieve':
+                ctl.deploy()
+
+            if msg['action'] == 'deploy':
+                ctl.stow()
+
+        sleep(0.1)
+
+
 ######################################################################################
 def main():
     """A simple GUI to control ADEC rotary and linear actuators."""
@@ -662,25 +719,29 @@ def main():
     q_rotary = queue.Queue()
     q_linear = queue.Queue()
     q_status = queue.Queue()
+    q_sphere = queue.Queue()
 
     t_rotary = threading.Thread(target=rotary_control, args=(q_rotary, q_status))
     t_linear = threading.Thread(target=linear_control, args=(q_linear, q_status))
+    t_sphere = threading.Thread(target=sphere_control, args=(q_sphere, q_status))
 
     # so the threads close when main() ends
     t_rotary.daemon = True
     t_linear.daemon = True
+    t_sphere.daemon = True
 
     root = tk.Tk()
     gui = GUI(root, q_rotary, q_linear, q_status)
 
     t_rotary.start()
     t_linear.start()
+    t_sphere.start()
 
     # For Windows, catch when the console is closed
     if sys.platform == "win32":
         import win32api
         win32api.SetConsoleCtrlHandler(
-            partial(on_exit, gui.root, gui.job, q_rotary, q_linear),
+            partial(on_exit, gui.root, gui.job, q_rotary, q_sphere, q_linear),
             True
             )
 
