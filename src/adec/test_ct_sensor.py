@@ -7,7 +7,7 @@ from datetime import datetime
 rel = SM16relind.SM16relind(cfg.ct_stack)
 rel.set(cfg.ct_relay, 1)
 
-ser = serial.Serial(cfg.ct_port, baudrate=cfg.ct_baudrate, xonxoff=True, timeout=10)
+ser = serial.Serial(cfg.ct_port, baudrate=cfg.ct_baudrate, xonxoff=True, timeout=40)
 while True:
     line = ser.readline()
 
@@ -22,8 +22,8 @@ while True:
     else:
         print('readline returned 0 bytes- probably timed out')
         ser.close()
-        rel.set(cfg.ct_relay, 0)
-        sleep(5)
-        rel.set(cfg.ct_relay, 1)
+        # rel.set(cfg.ct_relay, 0)
+        sleep(1)
+        # rel.set(cfg.ct_relay, 1)
         ser = serial.Serial(cfg.ct_port, baudrate=cfg.ct_baudrate, xonxoff=True, timeout=10)
-        print('Restarted the CT sensor and trying again')
+        print('Reopened the serial port and trying again')
