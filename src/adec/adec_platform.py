@@ -13,8 +13,6 @@ import utils
 plan_step = namedtuple('plan_step', ['motor_id', 'extension'])
 platform_pos = namedtuple('platform_pos', ['pitch', 'roll', 'height'])
 
-db = utils.database(cfg.db_file)
-
 
 def power_off():
     linear.power_off([1, 2, 3])
@@ -28,6 +26,9 @@ class Platform:
         # Used when working out if an actuator has reached the
         # requested length
         self.at_tolerance = 0.005  # [m]
+
+        self.db = utils.database(cfg.db_file)
+
 
         # Create actuator instances, but don't have IP address yet.
         # Use the _startup() function to turn the motor controllers on
@@ -185,7 +186,7 @@ class Platform:
             prev_at = a.at()
             while abs(a.at() - extension) > self.at_tolerance:
                 logging.info('%.3f m to go', abs(a.at() - extension))
-                db.add_attitude_data(*self.at())
+                self.db.add_attitude_data(*self.at())
                 sleep(2.0)
 
                 if fabs(a.at() - prev_at) < 0.001:

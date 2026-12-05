@@ -139,7 +139,14 @@ class RepeatingButton(ttk.Button):
         return 'break'
 
 class GUI:
-    def __init__(self, root, rotary_queue, linear_queue, sphere_queue, status_queue):
+    def __init__(self,
+        root,
+        rotary_queue,
+        linear_queue,
+        sphere_queue,
+        platform_queue,
+        status_queue
+        ):
 
         self.root = root
         self.job = None
@@ -147,6 +154,7 @@ class GUI:
         self.rotary_queue = rotary_queue
         self.sphere_queue = sphere_queue
         self.status_queue = status_queue
+        self.platform_queue = platform_queue
 
         root.title("ADEC move")
         # root.geometry("1000x800")
@@ -167,13 +175,10 @@ class GUI:
 
         ctl_frame = ttk.Frame(self.root)
         action_frame = ttk.Frame(self.root)
-        test_frame = ttk.Frame(self.root)
-        relay_frame = ttk.Frame(self.root)
         btn_frame = ttk.Frame(self.root)
+
         ctl_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         action_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
-        test_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
-        relay_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         btn_frame.pack(side=tk.TOP, fill=tk.X, expand=False)
 
         rot_frame = ttk.Frame(ctl_frame)
@@ -188,6 +193,11 @@ class GUI:
 
         relay_frame = ttk.Frame(ctl_frame)
         relay_frame.pack(side=tk.TOP, fill=tk.X, expand=True)
+
+        ttk.Separator(ctl_frame, orient='horizontal').pack(side=tk.TOP, fill=tk.X)
+
+        test_frame = ttk.Frame(ctl_frame)
+        test_frame.pack(side=tk.TOP, fill=tk.X, expand=True)
 
         ###########################################
         # Rotary actuators
@@ -338,15 +348,17 @@ class GUI:
         ttk.Separator(action_frame, orient='horizontal').pack(side=tk.TOP, fill=tk.X)
 
         ##########################################
-        # Some onboard testing functionality
+        # Some testing functionality
+        sphere_btn_frame = ttk.Frame(test_frame)
+        sphere_btn_frame.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
         ttk.Button(
-            test_frame,
+            sphere_btn_frame,
             text='Test sphere deploy',
             command=self.sphere_deploy,
         ).pack(side=tk.LEFT, padx=5, pady=5)
 
         ttk.Button(
-            test_frame,
+            sphere_btn_frame,
             text='Test sphere retrieval',
             command=self.sphere_retrieve,
         ).pack(side=tk.LEFT, padx=5, pady=5)
@@ -401,6 +413,9 @@ class GUI:
 
     def sphere_retrieve(self):
         self.sphere_queue.put({'action': 'retrieve'})
+
+    def platform_rotate(self):
+        self.platform_queue.put({'action': 'beam_map'})
 
     def update_status(self):
         """Updates the actuator position display."""
@@ -478,7 +493,16 @@ class GUI:
             })
 
     def close(self):
-        window_closed(self.root, None, self.rotary_queue, self.linear_queue)
+        window_closed(
+            self.root,
+            None,
+            [
+                self.rotary_queue,
+                self.linear_queue,
+                self.sphere_queue,
+                self.platform_queue
+                ]
+            )
 
     def toggle_linear(self):
         """Turn on or off the linear actuators."""
@@ -687,7 +711,7 @@ def sphere_control(q_cmd, q_status):
     """Retrieves and deploys the sphere."""
 
     debug = True
-    testing = True
+    testing = False
 
     db = utils.database(cfg.db_file)
     ctl = lines.Lines(db, use_steps=True)
@@ -718,7 +742,7 @@ def platform_control(q_cmd, q_status):
     """Does a tranducer platform rotation."""
 
     debug = True
-    testing = True
+    testing = False
 
     p = adec_platform.Platform()
 
@@ -761,7 +785,7 @@ def main():
     t_platform.daemon = True
 
     root = tk.Tk()
-    gui = GUI(root, q_rotary, q_linear, q_status)
+    gui = GUI(root, q_rotary, q_linear, q_sphere, q_platform, q_status)
 
     t_rotary.start()
     t_linear.start()
