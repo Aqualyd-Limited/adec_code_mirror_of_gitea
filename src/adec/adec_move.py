@@ -374,11 +374,18 @@ class GUI:
         self.ct_power_state = tk.BooleanVar(value=False)
         ttk.Checkbutton(
             relay_frame,
-            text='Enable CT sensor power',
+            text='CT sensor power relay',
             variable=self.ct_power_state,
             command=self.toggle_ct_power
         ).pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
 
+        self.modem_power_state = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            relay_frame,
+            text='Modem power relay',
+            variable=self.modem_power_state,
+            command=self.toggle_modem_power
+        ).pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
 
         # Action buttons
         deploy_go_btn = ttk.Button(
@@ -549,6 +556,19 @@ class GUI:
         else:
             print('Turning off CT sensor power')
             rel.set(cfg.ct_relay, 0)
+
+
+    def toggle_modem_power(self):
+        """Turn on or off the modem."""
+        state = self.modem_power_state.get()
+
+        if state:
+            print('Turning on modem power')
+            utils.modem_power(1)
+        else:
+            print('Turning off modem power')
+            utils.modem_power(0)
+
 
 def linear_control(q_cmd, q_status):
     """Control the linear actuators.
