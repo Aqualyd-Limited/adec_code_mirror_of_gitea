@@ -217,11 +217,11 @@ class GUI:
 
         self.rot_buttons = []
         self.rot_values = []
-        for keys, act in zip((('o', 'p'), (None, None)), [1, 2]):
+        for keys, act, w_name in zip((('o', 'p'), (None, None)), [1, 2], ('Sphere', 'Weight')):
             container = ttk.Frame(rot_frame)
             container.pack(fill=tk.X, expand=tk.YES)
 
-            label = ttk.Label(container, text=f'Rotary {act}')
+            label = ttk.Label(container, text=f'{w_name} winch (# {act})')
             label.pack(side=tk.LEFT, fill=tk.X, expand=tk.NO, padx=10, pady=10)
 
             up = RepeatingButton(
