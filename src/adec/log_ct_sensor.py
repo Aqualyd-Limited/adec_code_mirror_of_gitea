@@ -29,11 +29,12 @@ def run():
         data = ser.readline()
 
         if len(data) == 0:
-            # likely timed out due to a receiv bug in the serial board
+            # likely timed out due to a receive bug in the serial board
             # that is being used (Sequent Microsystems). The solution is to
             # close and reopen the port when we time out beyond the expected
             # interval that the CT sensor sends data.
             ser.close()
+            logging.info('Timed out on receiving CT data. Closing and reopening the port.')
             sleep(1)
             ser.open()
             continue
