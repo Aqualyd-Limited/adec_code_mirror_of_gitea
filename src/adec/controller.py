@@ -90,9 +90,9 @@ def main():
     p = adec_platform.Platform()
 
     # Pause until we're in the water
-    while not db.in_water(cfg.recent_period):
-        logging.info('ADEC not in water, checking again in %d s', cfg.in_water_recheck)
-        sleep(cfg.in_water_recheck)
+    # while not db.in_water(cfg.recent_period):
+    #     logging.info('ADEC not in water, checking again in %d s', cfg.in_water_recheck)
+    #     sleep(cfg.in_water_recheck)
 
     # Find and run a nortek - we need this for depth information
     logging.info('Searching for a Nortek to provide depth data')
@@ -106,7 +106,7 @@ def main():
             logging.info('Turning on Nortek relay %d ', relay)
             db.add_message_data(f'N {relay} on')
             lib8relind.set(cfg.nortek_stack, relay, 1)
-            sleep(cfg.nortek_wakeup_time * loop_count)  # give more time if we have tried before
+            sleep(cfg.nortek_wakeup_time)  # * loop_count)  # give more time if we have tried before
             ip = utils.get_nortek_ip()
             if len(ip):
                 logging.info('Using nortek on relay %d for depth data', relay)

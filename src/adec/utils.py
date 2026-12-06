@@ -271,25 +271,34 @@ class database:
         else:
             return None, None
 
-    def in_water(self, recent: float) -> bool:
+    def in_water(self, recent: float, source='nortek') -> bool:
         """Is the ADEC in water?
 
-        Based on the value from the conductivity sensor.
+        Based on the value from the conductivity sensor or from a Nortek
 
         Parameters
         ----------
         recent :
-            How far back in time to look for conductivity values [s]
+            How far back in time to look for values [s]
         """
 
-        sql = ("SELECT conductivity FROM ct WHERE "
-              "(julianday(datetime('now')) - julianday(datetime))*86400 <= ? "
-              "ORDER BY datetime DESC")
-        c = self.db.execute(sql, (recent,)).fetchone()
-        if c is None:
-            return False
-        else:
-            return c[0] > cfg.ct_cond_out_of_water
+        if source == 'ct':
+            sql = ("SELECT conductivity FROM ct WHERE "
+                  "(julianday(datetime('now')) - julianday(datetime))*86400 <= ? "
+                  "ORDER BY datetime DESC")
+            c = self.db.execute(sql, (recent,)).fetchone()
+            if c is None:
+                return False
+            else:
+                return c[0] > cfg.ct_cond_out_of_water
+
+        if source == 'nortek':
+            depth_now = db.depth_now(cfg.max_age, atm_p)
+
+            if depth_now is None:
+                return False
+            else:
+                return depth_now > cfg.out_of_water_depth
 
 
     def add_ping_metadata(self, r):

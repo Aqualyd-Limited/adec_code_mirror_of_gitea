@@ -33,6 +33,7 @@ max_age = 60.0  # [s] depths older than this aren't used
 depth_tol = 20.0  # [m]
 std_tol = 5.0  # [m]
 shallow_depth = 50.0  # [m]
+out_of_water_depth = 5.0  # [m]]
 
 # Durations to wait between checking depth
 wait_shallow = 5  # [s] when shallow
