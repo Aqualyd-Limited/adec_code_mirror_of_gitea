@@ -26,8 +26,8 @@ while True:
     else:
         print('readline returned 0 bytes- probably timed out')
         ser.close()
-        # rel.set(cfg.ct_relay, 0)
+        rel.set(cfg.ct_relay, 0)
         sleep(1)
-        # rel.set(cfg.ct_relay, 1)
+        rel.set(cfg.ct_relay, 1)
         ser.open()
         print('Reopened the serial port and trying again')
