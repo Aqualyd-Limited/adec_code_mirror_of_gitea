@@ -66,7 +66,7 @@ class Linear:
 
         self.a = STFMotor(self.ip)
         self.a.setup_motor(velocity=1.0, accl_decl_rate=2, gearing=self.steps_per_rev)
-        self.a.set_motor_current_rated(4.0)
+        self.a.set_motor_current_rated(6.0)
 
         # Using the potentiometer calculate the position of the extension and set
         # the correct number of absolute steps in the motor controller.
@@ -428,7 +428,7 @@ class STFMotor:
         return self.scl_send_command("MC", 'value')
 
     def set_motor_current_rated(self, current):
-        self.scl_send_command("MC" + str(current))
+        self.scl_send_command(f"MC{current:.1f}")
 
     def teardown(self):
         """Stop the motor before disconnecting."""
