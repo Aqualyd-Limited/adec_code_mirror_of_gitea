@@ -15,6 +15,7 @@ import cfg
 import utils
 import winch
 import SM16relind
+import lib8relind
 import lines
 
 # logger = utils.setupLogging(cfg.logDirectory, 'adec_move')
@@ -387,6 +388,20 @@ class GUI:
             command=self.toggle_modem_power
         ).pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
 
+        self.nortek_power_states = [
+            tk.BooleanVar(value=False),
+            tk.BooleanVar(value=False),
+            tk.BooleanVar(value=False),
+            tk.BooleanVar(value=False)
+            ]
+        for nortek_id, (relay, st) in enumerate(zip(cfg.nortek_relays, self.nortek_power_states)):
+            ttk.Checkbutton(
+                relay_frame,
+                text=f'Nortek #{nortek_id+1} power relay',
+                variable=st,
+                command=lambda: self.toggle_nortek_power(relay, st)
+            ).pack()
+
         # Action buttons
         deploy_go_btn = ttk.Button(
             action_frame,
@@ -568,6 +583,18 @@ class GUI:
         else:
             print('Turning off modem power')
             utils.modem_power(0)
+
+
+    def toggle_nortek_power(self, nortek_relay, st):
+        """Turn on or off a nortek."""
+
+        if st.get():
+            print('Turning on nortek power')
+            lib8relind.set(cfg.nortek_stack, nortek_relay, 1)
+        else:
+            print('Turning off nortek power')
+            lib8relind.set(cfg.nortek_stack, nortek_relay, 0)
+
 
 
 def linear_control(q_cmd, q_status):
