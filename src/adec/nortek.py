@@ -124,7 +124,7 @@ class nortekControl:
                                 record = r[2]
                                 logging.info('Received echodata for {:.0f} kHz'.
                                              format(record.frequency))
-                                # self.db.add_ping_metadata(record)
+                                self.db.add_ping_metadata(record)
                                 # write r[3] to a txt file
                                 h = [*[utils.make_iso8601(record), record.frequency,
                                        record.serial_number], *r[3]]
@@ -141,8 +141,8 @@ class nortekControl:
                                     vel_north = cur[-1, 1]
                                     vel_up1 = cur[-1, 2]
                                     vel_up2 = cur[-1, 3]
-                                    #self.db.add_current_data(record, depth, vel_east,
-                                    #                         vel_north, vel_up1, vel_up2)
+                                    self.db.add_current_data(record, depth, vel_east,
+                                                             vel_north, vel_up1, vel_up2)
                             case _:
                                 logging.info('Unexpected message type '
                                              ' received 0x{:x}'.format(header.data_series_id))
