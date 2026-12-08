@@ -61,7 +61,7 @@ class Winch:
 
     def _goto(self, target, speed=None, blocking=True):
 
-        logging.info('Running winch to angle %.1f°', target)
+        logging.info('Running winch %d to angle %.1f°', self.winch, target)
 
         if not self.rot.is_open():
             logging.warning('Serial port to winch is not open')
@@ -69,11 +69,13 @@ class Winch:
 
         self.rot.enable()
         self.rot._disable_timeout()
+        # timeout = self.rot._get_timeout()
+        timeout=1000000
         if speed is not None:
             self.rot.goto_angle_at_speed(target, speed)
         else:
             self.rot.goto_angle(target)
-        self.rot._enable_timeout()
+        self.rot._enable_timeout(timeout)
 
         if not blocking:
             return
@@ -81,7 +83,7 @@ class Winch:
         # TODO: how to tell if we have wound too far? Will this ever happen?
         angle = self.rot.system_info().total_degrees
         prev_angle = None
-        logging.info('Winch starting angle is %.1f°', angle)
+        logging.info('Winch %d starting angle is %.1f°', self.winch, angle)
 
         while abs(angle - target) > self.rot_tolerance:
 
@@ -91,18 +93,18 @@ class Winch:
             #        self.rot.disable()
             #        break
 
-            logging.info('Winch at %.1f°', angle)
+            logging.info('Winch %d at %.1f°', self.winch, angle)
             prev_angle = angle
             sleep(1.0)
             angle = self.rot.system_info().total_degrees
 
         self.rot.disable()
 
-        logging.info('Winch stopped at angle %.1f', self.rot.system_info().total_degrees)
+        logging.info('Winch %d stopped at angle %.1f', self.winch, self.rot.system_info().total_degrees)
 
     def _startup(self):
 
-        logging.info('Turning on the winch')
+        logging.info(f'Turning on winch {self.winch}')
 
         lib8relind.set(
             stack=cfg.r_stack[self.winch],
@@ -118,7 +120,7 @@ class Winch:
 
     def _shutdown(self):
 
-        logging.info('Turning off the winch')
+        logging.info(f'Turning off winch {self.winch}')
         if self.rot.is_open():
             self.rot.disable()
         self.rot.close()

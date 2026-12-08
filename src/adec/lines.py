@@ -37,8 +37,10 @@ class Lines:
             logging.info('Deploying sphere')
             if self.use_steps:
                 self.startup()
+                sleep(2)
                 for step in self.steps:
-                    self._move_winches(step)
+                    logging.info(f'Doing step: {step}')
+                    self._move_winches(step, reversed=True)
                 self.state = Lines.state.DEPLOYED
                 self.shutdown()
             else:
@@ -55,8 +57,10 @@ class Lines:
             logging.info('Stowing sphere')
             if self.use_steps:
                 self.startup()
+                sleep(2)
                 for step in reversed(self.steps):
-                    self._move_winches(step, reversed=True)
+                    logging.info(f'Doing step: {step}')
+                    self._move_winches(step, reversed=False)
                 self.state = Lines.state.STOWED
                 self.shutdown()
             else:
@@ -71,16 +75,18 @@ class Lines:
         """Move the winches one step and wait for that step to finish."""
         sign = -1.0 if reversed else 1.0
 
-        target1 = self.w1.at() + (sign * step['r1'])  # [deg]
-        target2 = self.w2.at() + (sign * step['r2'])  # [deg]
+        w1_at = self.w1.at()
+        w2_at = self.w2.at()
 
-        target1 = step['r1']
-        target2 = step['r2']
+        logging.info(f'Winches are at: {w1_at} and {w2_at}')
+
+        target1 = w1_at + (sign * step['r1'])  # [deg]
+        target2 = w2_at + (sign * step['r2'])  # [deg]
 
         speed1 = step['s1']
         speed2 = step['s2']
 
-        logging.info(f'Winches: target1 is {target1}, target2 = {target2}')
+        logging.info(f'Winches: target is {target1}, target 2 = {target2}')
         logging.info(f'Winches: speed 1 is {speed1}, speed2 = {speed2}')
 
         self.w1._goto(target1, speed1, blocking=False)

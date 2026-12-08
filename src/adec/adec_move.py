@@ -18,7 +18,7 @@ import SM16relind
 import lib8relind
 import lines
 
-# logger = utils.setupLogging(cfg.logDirectory, 'adec_move')
+logger = utils.setupLogging(cfg.logDirectory, 'adec_move')
 
 
 def handle_uncaught_exception(exc_type, exc_value, exc_traceback):
@@ -391,6 +391,26 @@ class GUI:
             command=self.toggle_modem_power
         ).pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
 
+        rotary_frame = ttk.Frame(relay_frame)
+        rotary_frame.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+
+        self.rot1state = tk.BooleanVar(value=False)
+        self.rot2state = tk.BooleanVar(value=False)
+
+        ttk.Checkbutton(
+            rotary_frame,
+            text='Sphere (#1)',
+            variable=self.rot1state,
+            command=lambda: self.toggle_rotary_power(1, self.rot1state)
+        ).pack(side=tk.LEFT, expand=tk.NO,  anchor=tk.W, padx=10, pady=10)
+
+        ttk.Checkbutton(
+            rotary_frame,
+            text='Weight (#2)',
+            variable=self.rot2state,
+            command=lambda: self.toggle_rotary_power(2, self.rot2state)
+        ).pack(side=tk.LEFT, expand=tk.NO,  anchor=tk.W, padx=10, pady=10)
+
         nortek_frame = ttk.Frame(relay_frame)
         nortek_frame.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
 
@@ -619,6 +639,24 @@ class GUI:
             print(f'Turning off nortek {nortek_relay} power')
             lib8relind.set(cfg.nortek_stack, nortek_relay, 0)
 
+    def toggle_rotary_power(self, rot_id, state):
+        """Turn on or off a rotary winch."""
+
+        if state.get():
+            print(f'Turning on rotary {rot_id}')
+            lib8relind.set(
+                stack=cfg.r_stack[rot_id],
+                relay=cfg.r_relay[rot_id],
+                value=1
+            )
+        else:
+            print(f'Turning off rotary {rot_id}')
+            lib8relind.set(
+                stack=cfg.r_stack[rot_id],
+                relay=cfg.r_relay[rot_id],
+                value=0
+            )
+
 
 def linear_control(q_cmd, q_status):
     """Control the linear actuators.
@@ -708,7 +746,7 @@ def rotary_control(q_cmd, q_status):
         w2 = winch.Winch(db, winch=2)
 
     testing = False
-    debug = False
+    debug = True
     enabled = False
     state = 'off'
     last_position_time = dt.now(UTC)
@@ -796,10 +834,10 @@ def sphere_control(q_cmd, q_status):
                 continue
 
             if msg['action'] == 'retrieve':
-                ctl.deploy()
+                ctl.stow()
 
             if msg['action'] == 'deploy':
-                ctl.stow()
+                ctl.deploy()
 
             if msg['action'] == 'turn off':
                 ctl.shutdown()

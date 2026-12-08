@@ -174,10 +174,20 @@ r_deployed_angle = {1: 31110, 2: 0}  # [deg]  6 m below frame
 # w1 has the sphere lines
 # w2 has the weight line
 
+#line_control = [
+#    {'r1': 0, 'r2': 0, 's1': 9.0, 's2': 4.5, 'label': 'sphere and weight retrieved'},
+#    {'r1': 0, 'r2': -7773, 's1': 9.0, 's2': 9.0, 'label': 'weight load on sphere lines'},
+#    {'r1': -7137, 'r2': -3862, 's1': 9.0, 's2': 4.5, 'label': 'fully deployed'},
+#]
+
+#line_control = [
+#    {'r1': 0, 'r2': 0, 's1': 9.0, 's2': 4.5, 'label': 'sphere and weight retrieved'},
+#    {'r1': 0, 'r2': -360, 's1': 9.0, 's2': 9.0, 'label': 'weight load on sphere lines'},
+#    {'r1': -360, 'r2': -360, 's1': 9.0, 's2': 4.5, 'label': 'fully deployed'},
+#]
+
 line_control = [
-    {'r1': 0, 'r2': 0, 's1': 9.0, 's2': 4.5, 'label': 'sphere and weight retrieved'},
-    {'r1': 0, 'r2': -7773, 's1': 9.0, 's2': 9.0, 'label': 'weight load on sphere lines'},
-    {'r1': -7137, 'r2': -3609, 's1': 9.0, 's2': 4.5, 'label': 'fully deployed'},
+    {'r1': 360, 'r2': 0, 's1': 9.0, 's2': 9.0, 'label': 'deploy'},
 ]
 
 # Diameter of the winch drums

@@ -201,7 +201,7 @@ class Rotary:
         cmd = struct.pack('>ci', bytes('W', 'ASCII'), int(speed*360000))
         return self._send(cmd)
 
-    def _enable_timeout(self, timeout):
+    def _enable_timeout(self, timeout=1000000):
         cmd = struct.pack('>BBIi', 0x92, 0b00001101, timeout, 0)
         return self._send(cmd)
 
