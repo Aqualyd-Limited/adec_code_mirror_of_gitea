@@ -189,7 +189,7 @@ r_deployed_angle = {1: 31110, 2: 0}  # [deg]  6 m below frame
 #]
 
 line_control = [
-    {'r1': 7317, 'r2': 0, 's1': 9.0, 's2': 9.0, 'label': 'deploy'},
+    {'r1': 7137, 'r2': 0, 's1': 9.0, 's2': 9.0, 'label': 'deploy'},
 ]
 
 # Diameter of the winch drums

@@ -143,6 +143,7 @@ def main():
 
         if activity == state.WAITING and not db.in_water(cfg.recent_period):
             logging.info('ADEC not in water, waiting')
+            logging.info(db.depth_now(cfg.max_age, 1000))
             if not disable_winch:
                 sphere_lines.stow()
             # p.goto_position('retract')
@@ -221,8 +222,8 @@ def main():
                         sleep(15)
 
                         logging.info('Simulating beam mapping - pausing for 20 s')
-                        sleep(20)
-                        p.beam_map(10, 10)
+                        sleep(300)
+                        #p.beam_map(10, 10)
 
                         # nicely shutdown the nortek
                         sig100.send_signal(signal.SIGINT)
