@@ -90,18 +90,26 @@ class Platform:
                 case '_':
                     logging.error('Unknown beam mapping pattern (%s)', pattern)
         elif method == 'lengths':
-            short_len = 0.010  # [m]
-            long_len = 0.190  # [m]
+            short_len = 0.030  # [m]
             mid_len = 0.1  # [m]
+            long_len = 0.170  # [m]
             match pattern:
                 case 'cross':
+                    logging.info('Doing cross platform pattern')
                     self._startup()
+                    logging.info('Starting step 1 of 6')
                     self._goto_lengths([0.120, mid_len, mid_len])
-                    self._goto_lengths([mid_len, long_len, short_len])
+                    logging.info('Starting step 2 of 6')
+                    self._goto_lengths([0.120, long_len, short_len])
+                    logging.info('Starting step 3 of 6')
                     self._goto_lengths([0.120, short_len, long_len])
+                    logging.info('Starting step 4 of 6')
                     self._goto_lengths([short_len, mid_len, mid_len])
+                    logging.info('Starting step 5 of 6')
                     self._goto_lengths([long_len, mid_len, mid_len])
+                    logging.info('Starting step 6 of 6')
                     self._goto_lengths([0.120, mid_len, mid_len])
+                    logging.info('Completed all steps')
                     self._shutdown()
                 case '_':
                     logging.error('Unknown beam mapping pattern (%s)', pattern)
@@ -177,7 +185,7 @@ class Platform:
                 logging.warning('Could not enable motor controller %s', motor_id)
                 continue
 
-            logging.info('Moving actuator {} to {%.3f} m', motor_id, extension)
+            logging.info('Moving actuator %s to %.3f m', motor_id, extension)
             # db.add_message_data(f'Moving actuator {motor_id} to {extension:.3f} m')
             # Move the actuator
             a.goto(extension)
@@ -185,7 +193,8 @@ class Platform:
             # wait for it to reach the extension or timeout
             prev_at = a.at()
             while abs(a.at() - extension) > self.at_tolerance:
-                logging.info('%.3f m to go', abs(a.at() - extension))
+                at = a.at()
+                logging.info('%.3f m to go (at %.3f m)', abs(at - extension), at)
                 self.db.add_attitude_data(*self.at())
                 sleep(2.0)
 
@@ -312,7 +321,6 @@ class Platform:
         for name, ip in stf.items():
             self.act[name].ip = ip
             logging.info('Connecting to motor controller %s', name)
-            print(f'Connecting to motor controller {name}')
             self.act[name].connect()
 
     def _shutdown(self):

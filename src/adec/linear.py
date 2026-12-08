@@ -66,8 +66,8 @@ class Linear:
 
         self.a = STFMotor(self.ip)
         revs = self.speed_to_revs(cfg.actuatorSpeed)
-        logginglinfo('Linear actuator speed set to {cfg.actuatorSpeed} mm/s')
-        logging.info('Setting linear actuator speed to {revs} rpm')
+        logging.info(f'Linear actuator speed set to {cfg.actuatorSpeed} mm/s')
+        logging.info(f'Setting linear actuator speed to {revs:.2f} rpm')
         self.a.setup_motor(velocity=revs, accl_decl_rate=2, gearing=self.steps_per_rev)
         self.a.set_motor_current_rated(6.0)
 
@@ -217,7 +217,7 @@ class Linear:
 
     def speed_to_revs(self, speed):
         """Convert speed in mm/s to resolutions per second of the linear actuators."""
-        return speed / 1000 / self,distance_per_rev
+        return speed / 1000 / self.distance_per_rev
 
 def stm_ascii_only(text):
     """Strip out non ASCII."""
@@ -371,7 +371,7 @@ class STFMotor:
         self.scl_send_command("FL")
 
     def feed_to_position(self, steps):
-        logging.info("Feeding to %d", steps)
+        logging.info("Feeding to %d steps", steps)
         self.move_distance(steps)
         self.scl_send_command("FP")
 
@@ -383,7 +383,6 @@ class STFMotor:
 
     def set_motor_enable(self):
         self.scl_send_command("ME")
-
     def set_motor_disable(self):
         if self.sock:
             self.scl_send_command("MD")
