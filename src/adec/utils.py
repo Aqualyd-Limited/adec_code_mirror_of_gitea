@@ -293,7 +293,7 @@ class database:
                 return c[0] > cfg.ct_cond_out_of_water
 
         if source == 'nortek':
-            depth_now = db.depth_now(cfg.max_age, atm_p)
+            depth_now = self.db.depth_now(cfg.max_age, atm_p)
 
             if depth_now is None:
                 return False
