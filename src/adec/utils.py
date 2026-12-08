@@ -295,6 +295,7 @@ class database:
         if source == 'nortek':
             # hard-code atm pressure as the true value doesn't matter here
             depth_now = self.depth_now(cfg.max_age, 1000)
+            print(f'nortek depth is {depth_now}')
 
             if depth_now is None:
                 return False

@@ -64,7 +64,7 @@ def run():
         sql = 'SELECT serial, pitch, roll, pressure FROM ping_metadata ' + where
         r = db.execute(sql, (recent,)).fetchone()
         if r and len(r) >= 4:
-            serial_no = f'{r[0]:d}'
+            serial_no = f'{r[0]}'
             pitch = f'{r[1]:.1f}'
             roll = f'{r[2]:.1f}'
             depth = f'{utils.pressure_to_depth(r[3], atm_p):.1f}'

@@ -9,7 +9,9 @@ import numpy as np
 import utils
 
 data = namedtuple('data', ['year', 'month', 'day', 'hour', 'minute',
-                    'second', 'microseconds', 'serial_number', 'pressure'])
+                    'second', 'microseconds', 'serial_number',
+                    'frequency', 'pressure', 'pitch', 'roll',
+                    'heading', 'batt_voltage'])
 
 
 def main(args):
@@ -24,7 +26,7 @@ def main(args):
     # profile is a list of tuples. Each tuple has a time since start [s] and
     # a depth value [m]]
     profile = [(0.0, 0), (60, 0), (125, 10),
-               (200, 100), (400, 105), (600, 30), (650, 0.0)]
+               (200, 380), (600, 390), (700, 30), (800, 0.0)]
 
     # interpolate the profile to the requirement measurement interval
     m_interval = 10.0  # [s]
@@ -41,10 +43,14 @@ def main(args):
 
         p = utils.depth_to_pressure(d, 1020)  # [hPa] 1020 is atmospheric pressure on the day
         now = dt.datetime.utcnow()
-        r = data(now.year, now.month, now.day, now.hour, now.minute, now.second,
-                 now.microsecond, '999999', p)
 
-        db.add_current_data(r, 10.0, 0.0, 0.0, 0.0, 0.0)
+        r = data(now.year, now.month, now.day, now.hour, now.minute,
+            now.second, now.microsecond,
+            '999999', 120.0, p, 0.0, 0.0, 0.0, 12.2
+        )
+
+        db.add_ping_metadata(r)
+        # db.add_current_data(r, 10.0, 0.0, 0.0, 0.0, 0.0)
 
         sleep(m_interval)
 
