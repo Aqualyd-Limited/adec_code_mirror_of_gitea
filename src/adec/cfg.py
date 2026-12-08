@@ -106,6 +106,8 @@ actuatorMinLength = 0.642  # [m]
 actuatorStroke = 0.200  # [m]
 actuatorMaxLength = actuatorMinLength + actuatorStroke  # [m]
 
+actuatorSpeed = 2.0  # [mm/s]
+
 # Coordinates of the actuator connections to the base (x,y,z) [m]
 actBase = [[0.0, 0.0, 0.0],  # act 1
            [0.5911, 1.0239, 0.0],  # act 2

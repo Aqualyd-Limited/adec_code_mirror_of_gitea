@@ -90,18 +90,18 @@ class Platform:
                 case '_':
                     logging.error('Unknown beam mapping pattern (%s)', pattern)
         elif method == 'lengths':
-            short = 0.005  # [m]
-            long = 0.0196  # [m]
-            mid = 0.1  # [m]
+            short_len = 0.010  # [m]
+            long_len = 0.190  # [m]
+            mid_len = 0.1  # [m]
             match pattern:
                 case 'cross':
                     self._startup()
-                    self._goto_lengths([mid, mid, mid])
-                    self._goto_lengths([mid, long, short])
-                    self._goto_lengths([mid, short, long])
-                    self._goto_lengths([short, mid, mid])
-                    self._goto_lengths([long, mid, mid])
-                    self._goto_lengths([mid, mid, mid])
+                    self._goto_lengths([0.120, mid_len, mid_len])
+                    self._goto_lengths([mid_len, long_len, short_len])
+                    self._goto_lengths([0.120, short_len, long_len])
+                    self._goto_lengths([short_len, mid_len, mid_len])
+                    self._goto_lengths([long_len, mid_len, mid_len])
+                    self._goto_lengths([0.120, mid_len, mid_len])
                     self._shutdown()
                 case '_':
                     logging.error('Unknown beam mapping pattern (%s)', pattern)

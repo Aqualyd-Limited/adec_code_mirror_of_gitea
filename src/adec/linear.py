@@ -65,7 +65,10 @@ class Linear:
         """Connect to and configure the motor controller."""
 
         self.a = STFMotor(self.ip)
-        self.a.setup_motor(velocity=1.0, accl_decl_rate=2, gearing=self.steps_per_rev)
+        revs = self.speed_to_revs(cfg.actuatorSpeed)
+        logginglinfo('Linear actuator speed set to {cfg.actuatorSpeed} mm/s')
+        logging.info('Setting linear actuator speed to {revs} rpm')
+        self.a.setup_motor(velocity=revs, accl_decl_rate=2, gearing=self.steps_per_rev)
         self.a.set_motor_current_rated(6.0)
 
         # Using the potentiometer calculate the position of the extension and set
@@ -200,7 +203,8 @@ class Linear:
             else:
                 self.a.move_distance(20000)  # only the sign matters here
 
-            s = speed /1000 / self.distance_per_rev  # [rev/s]
+            # s = speed / 1000 / self.distance_per_rev  # [rev/s]
+            s = self.speed_to_revs(speed)
 
             self.a.set_jog_speed(abs(s))  # units are revolutions per second
             self.a.commence_jogging()
@@ -210,6 +214,10 @@ class Linear:
 
     def get_status(self):
         return self.a.get_request_status()
+
+    def speed_to_revs(self, speed):
+        """Convert speed in mm/s to resolutions per second of the linear actuators."""
+        return speed / 1000 / self,distance_per_rev
 
 def stm_ascii_only(text):
     """Strip out non ASCII."""

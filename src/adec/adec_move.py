@@ -17,6 +17,7 @@ import winch
 import SM16relind
 import lib8relind
 import lines
+import linear
 
 logger = utils.setupLogging(cfg.logDirectory, 'adec_move')
 
@@ -158,7 +159,7 @@ class GUI:
         self.platform_queue = platform_queue
 
         root.title("ADEC move")
-        # root.geometry("1000x800")
+        #root.geometry("1600x800")
         # root.configure(background='gold1')
 
         std_font = 'Helvetica'
@@ -180,25 +181,25 @@ class GUI:
 
         ctl_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         action_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
-        btn_frame.pack(side=tk.TOP, fill=tk.X, expand=False)
+        btn_frame.pack(side=tk.TOP, fill=tk.X, expand=True)
 
         rot_frame = ttk.Frame(ctl_frame)
-        rot_frame.pack(side=tk.TOP, fill=tk.X, expand=True)
+        rot_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
         ttk.Separator(ctl_frame, orient='horizontal').pack(side=tk.TOP, fill=tk.X)
 
         linear_frame = ttk.Frame(ctl_frame)
-        linear_frame.pack(side=tk.TOP, fill=tk.X, expand=True)
+        linear_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
         ttk.Separator(ctl_frame, orient='horizontal').pack(side=tk.TOP, fill=tk.X)
 
         relay_frame = ttk.Frame(ctl_frame)
-        relay_frame.pack(side=tk.TOP, fill=tk.X, expand=True)
+        relay_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
         ttk.Separator(ctl_frame, orient='horizontal').pack(side=tk.TOP, fill=tk.X)
 
         test_frame = ttk.Frame(ctl_frame)
-        test_frame.pack(side=tk.TOP, fill=tk.X, expand=True)
+        test_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
         ###########################################
         # Rotary actuators
@@ -351,7 +352,7 @@ class GUI:
         ##########################################
         # Some testing functionality
         sphere_btn_frame = ttk.Frame(test_frame)
-        sphere_btn_frame.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+        sphere_btn_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=tk.YES)
         ttk.Button(
             sphere_btn_frame,
             text='Test sphere deploy',
@@ -373,7 +374,7 @@ class GUI:
         ###########################################
         # Power relays for some other equipment
         misc_frame = ttk.Frame(relay_frame)
-        misc_frame.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+        misc_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=tk.YES)
 
         self.ct_power_state = tk.BooleanVar(value=False)
         ttk.Checkbutton(
@@ -409,6 +410,34 @@ class GUI:
             text='Weight (#2)',
             variable=self.rot2state,
             command=lambda: self.toggle_rotary_power(2, self.rot2state)
+        ).pack(side=tk.LEFT, expand=tk.NO,  anchor=tk.W, padx=10, pady=10)
+
+        linear_relay_frame = ttk.Frame(relay_frame)
+        linear_relay_frame.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+
+        self.linear1state = tk.BooleanVar(value=False)
+        self.linear2state = tk.BooleanVar(value=False)
+        self.linear3state = tk.BooleanVar(value=False)
+
+        ttk.Checkbutton(
+            linear_relay_frame,
+            text='Linear 1',
+            variable=self.linear1state,
+            command=lambda: self.toggle_linear_power(1, self.linear1state)
+        ).pack(side=tk.LEFT, expand=tk.NO,  anchor=tk.W, padx=10, pady=10)
+
+        ttk.Checkbutton(
+            linear_relay_frame,
+            text='Linear 2',
+            variable=self.linear2state,
+            command=lambda: self.toggle_linear_power(2, self.linear2state)
+        ).pack(side=tk.LEFT, expand=tk.NO,  anchor=tk.W, padx=10, pady=10)
+
+        ttk.Checkbutton(
+            linear_relay_frame,
+            text='Linear 3',
+            variable=self.linear3state,
+            command=lambda: self.toggle_linear_power(3, self.linear3state)
         ).pack(side=tk.LEFT, expand=tk.NO,  anchor=tk.W, padx=10, pady=10)
 
         nortek_frame = ttk.Frame(relay_frame)
@@ -657,6 +686,15 @@ class GUI:
                 value=0
             )
 
+    def toggle_linear_power(self, linear_id, state):
+        """Turn on or off a linear actuator."""
+
+        if state.get():
+            print(f'Turning on linear {linear_id}')
+            linear.power_on([linear_id,])
+        else:
+            print(f'Turning off linear {linear_id}')
+            linear.power_off([linear_id,])
 
 def linear_control(q_cmd, q_status):
     """Control the linear actuators.
