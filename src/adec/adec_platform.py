@@ -308,9 +308,12 @@ class Platform:
     def _startup(self):
         """Power on the motor controllers."""
 
-        logging.info('Turning on power to all motor controllers')
-        linear.power_on(cfg.stf_label)
-        sleep(15)  # they need time to start
+        for label in cfg.stf_label:
+            logging.info(f'Turning on power to motor controller {label}')
+            linear.power_on([label, ])
+            sleep(5)
+
+        sleep(10)  # they need time to start
 
         # Find the IP address of the motor controllers
         logging.info('Finding motor controller IP addresses')
