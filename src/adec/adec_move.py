@@ -365,42 +365,66 @@ class GUI:
         ).pack(side=tk.LEFT, padx=5, pady=5)
 
         ttk.Button(
-            test_frame,
+            sphere_btn_frame,
             text='Test platform rotation',
             command=self.platform_rotate,
         ).pack(side=tk.LEFT, padx=5, pady=5)
 
         ###########################################
         # Power relays for some other equipment
+        misc_frame = ttk.Frame(relay_frame)
+        misc_frame.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+
         self.ct_power_state = tk.BooleanVar(value=False)
         ttk.Checkbutton(
-            relay_frame,
-            text='CT sensor power relay',
+            misc_frame,
+            text='CT sensor power',
             variable=self.ct_power_state,
             command=self.toggle_ct_power
         ).pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
 
         self.modem_power_state = tk.BooleanVar(value=False)
         ttk.Checkbutton(
-            relay_frame,
-            text='Modem power relay',
+            misc_frame,
+            text='Modem power',
             variable=self.modem_power_state,
             command=self.toggle_modem_power
         ).pack(side=tk.LEFT, expand=tk.NO, anchor=tk.W, padx=10, pady=10)
 
-        self.nortek_power_states = [
-            tk.BooleanVar(value=False),
-            tk.BooleanVar(value=False),
-            tk.BooleanVar(value=False),
-            tk.BooleanVar(value=False)
-            ]
-        for nortek_id, (relay, st) in enumerate(zip(cfg.nortek_relays, self.nortek_power_states)):
-            ttk.Checkbutton(
-                relay_frame,
-                text=f'Nortek #{nortek_id+1} power relay',
-                variable=st,
-                command=lambda: self.toggle_nortek_power(relay, st)
-            ).pack()
+        nortek_frame = ttk.Frame(relay_frame)
+        nortek_frame.pack(side=tk.TOP, fill=tk.X, expand=tk.YES)
+
+        state1 = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            nortek_frame,
+            text=f'Nortek 1 power',
+            variable=state1,
+            command=lambda: self.toggle_nortek_power(1, state1)
+        ).grid(row=0, column=0, padx=10, pady=10)
+
+        state2 = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            nortek_frame,
+            text=f'Nortek 2 power',
+            variable=state2,
+            command=lambda: self.toggle_nortek_power(2, state2)
+        ).grid(row=0, column=1, padx=10, pady=10)
+
+        state3 = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            nortek_frame,
+            text=f'Nortek 3 power',
+            variable=state3,
+            command=lambda: self.toggle_nortek_power(3, state3)
+        ).grid(row=1, column=0, padx=10, pady=10)
+
+        state4 = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            nortek_frame,
+            text=f'Nortek 4 power',
+            variable=state4,
+            command=lambda: self.toggle_nortek_power(4, state4)
+        ).grid(row=1, column=1, padx=10, pady=10)
 
         # Action buttons
         deploy_go_btn = ttk.Button(
@@ -589,12 +613,11 @@ class GUI:
         """Turn on or off a nortek."""
 
         if st.get():
-            print('Turning on nortek power')
+            print(f'Turning on nortek {nortek_relay} power')
             lib8relind.set(cfg.nortek_stack, nortek_relay, 1)
         else:
-            print('Turning off nortek power')
+            print(f'Turning off nortek {nortek_relay} power')
             lib8relind.set(cfg.nortek_stack, nortek_relay, 0)
-
 
 
 def linear_control(q_cmd, q_status):
