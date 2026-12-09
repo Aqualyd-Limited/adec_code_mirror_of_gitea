@@ -69,7 +69,7 @@ class Linear:
         logging.info(f'Linear actuator speed set to {cfg.actuatorSpeed} mm/s')
         logging.info(f'Setting linear actuator speed to {revs:.2f} rpm')
         self.a.setup_motor(velocity=revs, accl_decl_rate=2, gearing=self.steps_per_rev)
-        self.a.set_motor_current_rated(6.0)
+        self.a.set_motor_current_rated(3.0)
 
         # Using the potentiometer calculate the position of the extension and set
         # the correct number of absolute steps in the motor controller.
