@@ -90,7 +90,7 @@ def run():
         m = msg + '*' + utils.NMEAchecksum(msg[1:]) + '\r\n'
 
         # And send it
-        if db.in_water(cfg.recent_period) # and (adec_activity == 'WAITING'):
+        if db.in_water(cfg.recent_period):  # and (adec_activity == 'WAITING'):
             logging.info('Sending %d byte message: "%s"', len(m), m)
             ser.write(m.encode('ASCII'))
 
