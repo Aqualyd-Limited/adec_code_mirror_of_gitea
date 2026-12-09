@@ -221,9 +221,9 @@ def main():
                         # wait for the nortek to start pinging
                         sleep(15)
 
-                        logging.info('Simulating beam mapping - pausing for 20 s')
-                        sleep(300)
-                        #p.beam_map(10, 10)
+                        #logging.info('Simulating beam mapping - pausing for 20 s')
+                        #sleep(300)
+                        p.beam_map(10, 10)
 
                         # nicely shutdown the nortek
                         sig100.send_signal(signal.SIGINT)
